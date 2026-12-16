@@ -1,4 +1,11 @@
-import { GAME_STATES, createInitialState, setGameState } from './state.js';
+import {
+  GAME_STATES,
+  createInitialState,
+  resetGameplayState,
+  setGameState,
+  updateGameplay,
+  togglePartSortedPlaceholder,
+} from './state.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
 import { renderFrame } from './render/renderer.js';
 
@@ -12,6 +19,7 @@ const state = createInitialState();
 
 function handleConfirm() {
   if (state.mode === GAME_STATES.MENU) {
+    resetGameplayState(state);
     setGameState(state, GAME_STATES.PLAYING);
   } else if (state.mode === GAME_STATES.PAUSED) {
     setGameState(state, GAME_STATES.PLAYING);
@@ -31,9 +39,12 @@ function handlePauseToggle() {
 attachInput(canvas, state, {
   onConfirm: handleConfirm,
   onPauseToggle: handlePauseToggle,
-  onClick: () => {
+  onClick: (x, y) => {
     if (state.mode === GAME_STATES.MENU) {
+      resetGameplayState(state);
       setGameState(state, GAME_STATES.PLAYING);
+    } else if (state.mode === GAME_STATES.PLAYING) {
+      togglePartSortedPlaceholder(state, x, y);
     }
   },
 });
@@ -48,6 +59,7 @@ function loop(timestamp) {
     state.elapsedTime += dt;
   }
 
+  updateGameplay(state, dt);
   renderFrame(ctx, state);
   window.requestAnimationFrame(loop);
 }

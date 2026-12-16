@@ -22,13 +22,17 @@ export function renderFrame(ctx, state) {
 
   drawDomeBackdrop(ctx, state.elapsedTime);
   drawTimberScaffold(ctx);
+  drawLanes(ctx, state.lanes);
+  drawParts(ctx, state.parts);
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
   } else if (state.mode === GAME_STATES.PLAYING) {
-    drawPlayingHud(ctx);
+    drawPlayingHud(ctx, state);
+    drawFeedbackBar(ctx, state.feedback);
   } else if (state.mode === GAME_STATES.PAUSED) {
-    drawPlayingHud(ctx);
+    drawPlayingHud(ctx, state);
+    drawFeedbackBar(ctx, state.feedback);
     drawStatusModal(ctx, 'WORK PAUSED', 'Press Esc or Enter to resume');
   } else if (state.mode === GAME_STATES.WON) {
     drawStatusModal(ctx, 'DOME COMPLETED', 'Press Enter to return to menu');
@@ -47,7 +51,6 @@ function drawDomeBackdrop(ctx, elapsedTime) {
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-  // Subtle fresco dome rib silhouettes
   ctx.save();
   ctx.translate(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT + 40);
   ctx.strokeStyle = 'rgba(184, 93, 59, 0.16)';
@@ -69,7 +72,6 @@ function drawDomeBackdrop(ctx, elapsedTime) {
   }
   ctx.restore();
 
-  // Soft oculus light shaft
   const pulse = 0.05 + Math.sin(elapsedTime * 0.8) * 0.015;
   const oculusGrad = ctx.createRadialGradient(640, 90, 20, 640, 260, 420);
   oculusGrad.addColorStop(0, `rgba(225, 190, 117, ${pulse + 0.16})`);
@@ -79,8 +81,7 @@ function drawDomeBackdrop(ctx, elapsedTime) {
 }
 
 function drawTimberScaffold(ctx) {
-  // Vertical timber posts
-  const postXs = [130, 360, 920, 1150];
+  const postXs = [100, 360, 920, 1180];
   for (const x of postXs) {
     ctx.fillStyle = PALETTE.timberDark;
     ctx.fillRect(x - 10, 48, 20, LOGICAL_HEIGHT - 48);
@@ -88,44 +89,171 @@ function drawTimberScaffold(ctx) {
     ctx.fillRect(x - 6, 48, 6, LOGICAL_HEIGHT - 48);
   }
 
-  // Horizontal scaffold walkways
-  const deckYs = [190, 390, 590];
-  for (const y of deckYs) {
-    ctx.fillStyle = PALETTE.timberDark;
-    ctx.fillRect(70, y, LOGICAL_WIDTH - 140, 18);
-    ctx.fillStyle = PALETTE.timberLight;
-    ctx.fillRect(70, y, LOGICAL_WIDTH - 140, 4);
-
-    // Muted gold joinery pins
-    ctx.fillStyle = PALETTE.goldMuted;
-    for (const x of postXs) {
-      ctx.beginPath();
-      ctx.arc(x, y + 9, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Diagonal bracing
-  ctx.strokeStyle = PALETTE.timberMid;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(130, 198);
-  ctx.lineTo(360, 398);
-  ctx.moveTo(1150, 198);
-  ctx.lineTo(920, 398);
-  ctx.moveTo(130, 398);
-  ctx.lineTo(360, 598);
-  ctx.moveTo(1150, 398);
-  ctx.lineTo(920, 598);
-  ctx.stroke();
-
-  // Outer architectural frame
   ctx.strokeStyle = PALETTE.terracottaDeep;
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, LOGICAL_WIDTH - 36, LOGICAL_HEIGHT - 36);
   ctx.strokeStyle = PALETTE.goldMuted;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(26, 26, LOGICAL_WIDTH - 52, LOGICAL_HEIGHT - 52);
+}
+
+function drawLanes(ctx, lanes) {
+  for (const lane of lanes) {
+    const laneW = lane.endX - lane.startX;
+
+    // Stone/parchment channel bed
+    ctx.fillStyle = 'rgba(243, 231, 207, 0.72)';
+    ctx.fillRect(lane.startX, lane.y, laneW, lane.height);
+
+    // Timber top & bottom guide rails
+    ctx.fillStyle = PALETTE.timberDark;
+    ctx.fillRect(lane.startX - 8, lane.y - 6, laneW + 16, 8);
+    ctx.fillRect(lane.startX - 8, lane.y + lane.height - 2, laneW + 16, 8);
+
+    // Subtle center guide line with direction chevrons
+    ctx.strokeStyle = 'rgba(91, 70, 54, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX + 18, lane.centerY);
+    ctx.lineTo(lane.destinationX - 16, lane.centerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Entry arch marker
+    ctx.fillStyle = PALETTE.timberMid;
+    ctx.fillRect(lane.startX - 10, lane.y + 8, 14, lane.height - 16);
+    ctx.fillStyle = lane.accentColor;
+    ctx.fillRect(lane.startX - 4, lane.y + 14, 4, lane.height - 28);
+
+    // Destination alcove
+    const pulseAlpha = lane.pulseTimer > 0 ? 0.28 * (lane.pulseTimer / 0.45) : 0;
+    ctx.fillStyle = 'rgba(44, 30, 22, 0.14)';
+    ctx.fillRect(lane.destinationX, lane.y + 4, lane.destinationWidth, lane.height - 8);
+    if (pulseAlpha > 0) {
+      ctx.fillStyle = `rgba(225, 190, 117, ${pulseAlpha})`;
+      ctx.fillRect(lane.destinationX, lane.y + 4, lane.destinationWidth, lane.height - 8);
+    }
+    ctx.strokeStyle = lane.accentColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lane.destinationX + 2, lane.y + 6, lane.destinationWidth - 4, lane.height - 12);
+
+    // Lane emblem in destination zone
+    drawLaneEmblem(ctx, lane.emblem, lane.destinationX + lane.destinationWidth / 2, lane.centerY, lane.accentColor);
+
+    // Lane label
+    ctx.fillStyle = PALETTE.inkMuted;
+    ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(lane.label, lane.startX + 12, lane.y + 18);
+  }
+}
+
+function drawLaneEmblem(ctx, emblem, cx, cy, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (emblem === 'arch') {
+    ctx.arc(cx, cy + 6, 14, Math.PI, 0);
+    ctx.lineTo(cx + 14, cy + 14);
+    ctx.moveTo(cx - 14, cy + 6);
+    ctx.lineTo(cx - 14, cy + 14);
+  } else if (emblem === 'rosette') {
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.moveTo(cx - 12, cy);
+    ctx.lineTo(cx + 12, cy);
+    ctx.moveTo(cx, cy - 12);
+    ctx.lineTo(cx, cy + 12);
+  } else {
+    ctx.moveTo(cx - 12, cy - 12);
+    ctx.lineTo(cx + 12, cy - 12);
+    ctx.lineTo(cx + 8, cy + 12);
+    ctx.lineTo(cx - 8, cy + 12);
+    ctx.closePath();
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawParts(ctx, parts) {
+  for (const part of parts) {
+    ctx.save();
+    ctx.translate(part.x, part.y);
+
+    const hw = part.visualWidth / 2;
+    const hh = part.visualHeight / 2;
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(27, 20, 16, 0.24)';
+    drawPartShapePath(ctx, part.shape, hw, hh, 2, 3);
+    ctx.fill();
+
+    // Main stone/ceramic body
+    ctx.fillStyle = part.material.fill;
+    drawPartShapePath(ctx, part.shape, hw, hh, 0, 0);
+    ctx.fill();
+
+    // Subtle material vein
+    ctx.strokeStyle = part.material.vein;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.55, -hh * 0.2);
+    ctx.lineTo(hw * 0.45, hh * 0.25);
+    ctx.stroke();
+
+    // Outer chisel border (gold if marked sorted placeholder)
+    ctx.strokeStyle = part.markedSorted ? PALETTE.goldBright : part.material.stroke;
+    ctx.lineWidth = part.markedSorted ? 3 : 2;
+    drawPartShapePath(ctx, part.shape, hw, hh, 0, 0);
+    ctx.stroke();
+
+    // Width measurement label
+    ctx.fillStyle = PALETTE.ink;
+    ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${part.width}mm`, 0, 1);
+
+    ctx.restore();
+  }
+}
+
+function drawPartShapePath(ctx, shape, hw, hh, ox, oy) {
+  ctx.beginPath();
+  if (shape === 'trapezoid') {
+    ctx.moveTo(-hw * 0.78 + ox, -hh + oy);
+    ctx.lineTo(hw * 0.78 + ox, -hh + oy);
+    ctx.lineTo(hw + ox, hh + oy);
+    ctx.lineTo(-hw + ox, hh + oy);
+    ctx.closePath();
+  } else if (shape === 'hex') {
+    ctx.moveTo(-hw * 0.65 + ox, -hh + oy);
+    ctx.lineTo(hw * 0.65 + ox, -hh + oy);
+    ctx.lineTo(hw + ox, oy);
+    ctx.lineTo(hw * 0.65 + ox, hh + oy);
+    ctx.lineTo(-hw * 0.65 + ox, hh + oy);
+    ctx.lineTo(-hw + ox, oy);
+    ctx.closePath();
+  } else if (shape === 'oct') {
+    const c = 8;
+    ctx.moveTo(-hw + c + ox, -hh + oy);
+    ctx.lineTo(hw - c + ox, -hh + oy);
+    ctx.lineTo(hw + ox, -hh + c + oy);
+    ctx.lineTo(hw + ox, hh - c + oy);
+    ctx.lineTo(hw - c + ox, hh + oy);
+    ctx.lineTo(-hw + c + ox, hh + oy);
+    ctx.lineTo(-hw + ox, hh - c + oy);
+    ctx.lineTo(-hw + ox, -hh + c + oy);
+    ctx.closePath();
+  } else {
+    // arch
+    ctx.moveTo(-hw + ox, hh + oy);
+    ctx.lineTo(-hw + ox, -hh * 0.25 + oy);
+    ctx.quadraticCurveTo(ox, -hh * 1.25 + oy, hw + ox, -hh * 0.25 + oy);
+    ctx.lineTo(hw + ox, hh + oy);
+    ctx.closePath();
+  }
 }
 
 function drawMenuOverlay(ctx, elapsedTime) {
@@ -176,8 +304,8 @@ function drawMenuOverlay(ctx, elapsedTime) {
   ctx.fillText('Click or press Enter / Space to enter the scaffold', LOGICAL_WIDTH / 2, cardY + 272);
 }
 
-function drawPlayingHud(ctx) {
-  ctx.fillStyle = 'rgba(36, 24, 17, 0.85)';
+function drawPlayingHud(ctx, state) {
+  ctx.fillStyle = 'rgba(36, 24, 17, 0.88)';
   ctx.fillRect(42, 34, LOGICAL_WIDTH - 84, 44);
   ctx.strokeStyle = PALETTE.goldMuted;
   ctx.lineWidth = 1.5;
@@ -186,12 +314,34 @@ function drawPlayingHud(ctx) {
   ctx.fillStyle = PALETTE.parchmentLight;
   ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
-  ctx.fillText('FRESCO CALIPER — DOME SCAFFOLD', 62, 62);
+  ctx.fillText('FRESCO CALIPER — SORTING LANES', 62, 62);
 
   ctx.fillStyle = PALETTE.goldBright;
-  ctx.font = '15px Georgia, "Times New Roman", serif';
+  ctx.font = '14px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'right';
-  ctx.fillText('FOUNDATION READY  |  ESC: PAUSE', LOGICAL_WIDTH - 62, 62);
+  const summary = `ARRIVED: ${state.stats.arrived}  |  SORTED: ${state.stats.sortedPlaceholder}  |  UNSORTED: ${state.stats.unsortedPlaceholder}  |  ESC: PAUSE`;
+  ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
+}
+
+function drawFeedbackBar(ctx, feedback) {
+  if (!feedback || feedback.length === 0) {
+    return;
+  }
+  ctx.fillStyle = 'rgba(36, 24, 17, 0.82)';
+  ctx.fillRect(42, 634, LOGICAL_WIDTH - 84, 38);
+  ctx.strokeStyle = PALETTE.goldMuted;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(42, 634, LOGICAL_WIDTH - 84, 38);
+
+  const latest = feedback[0];
+  ctx.fillStyle = latest.color;
+  ctx.font = '14px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`WORKSHOP LOG: ${latest.text}`, 62, 658);
+
+  ctx.fillStyle = PALETTE.parchmentDark;
+  ctx.textAlign = 'right';
+  ctx.fillText('Click any moving piece to mark/unmark (placeholder)', LOGICAL_WIDTH - 62, 658);
 }
 
 function drawStatusModal(ctx, title, subtitle) {
