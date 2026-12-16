@@ -1,4 +1,5 @@
 import { evaluatePartAtCaliper } from './caliper.js';
+import { emitNoiseEvent } from '../systems/noise.js';
 
 const MATERIALS = [
   { name: 'travertine', fill: '#dfd0b4', stroke: '#8c7656', vein: '#cbb894' },
@@ -78,6 +79,11 @@ export function updateParts(state, dt) {
           if (result.matched) {
             part.status = 'sorted';
             state.stats.sorted += 1;
+            emitNoiseEvent(state.noise, {
+              action: 'part_sorted',
+              x: caliper.x,
+              y: caliper.y,
+            });
             pushFeedback(
               state,
               `✓ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,
@@ -87,6 +93,11 @@ export function updateParts(state, dt) {
             part.status = 'rejected';
             part.rejectTimer = 0.35;
             state.stats.rejected += 1;
+            emitNoiseEvent(state.noise, {
+              action: 'part_rejected',
+              x: caliper.x,
+              y: caliper.y,
+            });
             pushFeedback(
               state,
               `✗ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,

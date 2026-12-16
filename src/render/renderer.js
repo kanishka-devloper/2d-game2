@@ -25,6 +25,7 @@ export function renderFrame(ctx, state) {
   drawLanes(ctx, state.lanes);
   drawParts(ctx, state.parts);
   drawCalipers(ctx, state.calipers);
+  drawNoiseWaves(ctx, state.noise.events);
   drawSentries(ctx, state.sentries);
 
   if (state.mode === GAME_STATES.MENU) {
@@ -230,6 +231,24 @@ function drawParts(ctx, parts) {
   }
 }
 
+function drawNoiseWaves(ctx, events) {
+  for (const ev of events) {
+    const progress = ev.age / ev.duration;
+    const radius = 16 + progress * (40 + ev.maxLevel * 1.1);
+    const alpha = Math.max(0, 0.55 * (1 - progress));
+    ctx.save();
+    ctx.strokeStyle =
+      ev.maxLevel >= 40
+        ? `rgba(224, 122, 95, ${alpha})`
+        : `rgba(225, 190, 117, ${alpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ev.x, ev.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawSentries(ctx, sentries) {
   for (const sentry of sentries) {
     ctx.save();
@@ -414,7 +433,13 @@ function drawPlayingHud(ctx, state) {
   ctx.font = '14px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'right';
   const tolerance = state.calipers[0]?.toleranceMm ?? 1;
-  const summary = `QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJECTED: ${state.stats.rejected}  |  TOLERANCE: ±${tolerance}mm  |  ESC: PAUSE`;
+  const noisePct = Math.round(state.noise.combinedLevel);
+  const sentryState = state.sentries.some((s) => s.state === 'alert')
+    ? 'ALERT'
+    : state.sentries.some((s) => s.state === 'investigate')
+    ? 'INVESTIGATE'
+    : 'PATROL';
+  const summary = `NOISE: ${noisePct}%  |  SENTRY: ${sentryState}  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  ±${tolerance}mm  |  ESC`;
   ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
 }
 

@@ -18,6 +18,13 @@ import {
   updateSentries,
   DEFAULT_SENTRY_CONFIGS,
 } from './entities/sentry.js';
+import {
+  createNoiseState,
+  emitNoiseEvent,
+  updateNoise,
+  getActiveNoiseForSentries,
+  DEFAULT_NOISE_CONFIG,
+} from './systems/noise.js';
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
@@ -48,7 +55,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     calipers: createCalipers(createLanes(DEFAULT_LANE_CONFIGS)),
     plaster: createPlasterState(DEFAULT_PLASTER_CONFIG),
     sentries: createSentries(DEFAULT_SENTRY_CONFIGS),
-    noiseEvents: [],
+    noise: createNoiseState(DEFAULT_NOISE_CONFIG),
     selectedLaneIndex: 0,
     parts: [],
     nextPartId: 1,
@@ -69,7 +76,7 @@ export function resetGameplayState(state) {
   state.calipers = createCalipers(state.lanes);
   state.plaster = createPlasterState(DEFAULT_PLASTER_CONFIG);
   state.sentries = createSentries(DEFAULT_SENTRY_CONFIGS);
-  state.noiseEvents = [];
+  state.noise = createNoiseState(DEFAULT_NOISE_CONFIG);
   state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
@@ -105,9 +112,13 @@ export function updateGameplay(state, dt) {
   updateParts(state, dt);
   updateCalipers(state.calipers, dt);
   updatePlaster(state.plaster, dt);
+  updateNoise(state.noise, dt);
 
-  const sentryEvents = updateSentries(state.sentries, state.noiseEvents, dt);
-  state.noiseEvents = [];
+  const sentryEvents = updateSentries(
+    state.sentries,
+    getActiveNoiseForSentries(state.noise),
+    dt
+  );
   for (const ev of sentryEvents) {
     if (ev.type === 'alert') {
       pushFeedback(state, `Sentry #${ev.sentryId} ALERTED by loud noise!`, '#e07a5f');
@@ -189,6 +200,17 @@ export function adjustCaliper(state, deltaSteps) {
   const result = adjustSelectedCaliper(state.calipers, deltaSteps);
   if (result && result.changed) {
     state.plaster.adjustCooldownRemaining = getResistanceCooldown(state.plaster.stage);
+    const noiseAction =
+      state.plaster.stage === 'nearly_dry'
+        ? 'caliper_nearly_dry'
+        : state.plaster.stage === 'mid'
+        ? 'caliper_mid'
+        : 'caliper_fresh';
+    emitNoiseEvent(state.noise, {
+      action: noiseAction,
+      x: result.caliper.x,
+      y: result.caliper.y,
+    });
     pushFeedback(
       state,
       `Lane ${result.caliper.laneId + 1} Caliper → ${result.caliper.openingMm}mm`,
@@ -204,6 +226,14 @@ export function applyTreatment(state) {
   }
   const res = applyLimeTreatment(state.plaster);
   if (res.applied) {
+    const activeCaliper = state.calipers[state.selectedLaneIndex] ?? state.calipers[0];
+    if (activeCaliper) {
+      emitNoiseEvent(state.noise, {
+        action: 'lime_treatment',
+        x: activeCaliper.x,
+        y: activeCaliper.y,
+      });
+    }
     pushFeedback(
       state,
       `Fresh lime applied! Moisture ${Math.round(res.moisture)}% (${res.treatmentsLeft} left)`,
@@ -219,13 +249,5 @@ export function applyTreatment(state) {
     );
   }
   return res;
-}
-
-export function emitTestNoise(state, x, y, level) {
-  if (state.mode !== GAME_STATES.PLAYING) {
-    return false;
-  }
-  state.noiseEvents.push({ x, y, level });
-  return true;
 }
 
