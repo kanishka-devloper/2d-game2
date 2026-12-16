@@ -1,5 +1,6 @@
 import { evaluatePartAtCaliper } from './caliper.js';
 import { emitNoiseEvent } from '../systems/noise.js';
+import { spawnBurst } from '../systems/effects.js';
 
 const MATERIALS = [
   { name: 'travertine', fill: '#dfd0b4', stroke: '#8c7656', vein: '#cbb894' },
@@ -85,6 +86,12 @@ export function updateParts(state, dt) {
               y: caliper.y,
             });
             state.onAudioEvent?.('part_sorted');
+            spawnBurst(state.effects, {
+              x: caliper.x,
+              y: caliper.y,
+              color: '#e1be75',
+              count: 8,
+            });
             pushFeedback(
               state,
               `✓ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,
@@ -100,6 +107,12 @@ export function updateParts(state, dt) {
               y: caliper.y,
             });
             state.onAudioEvent?.('part_rejected');
+            spawnBurst(state.effects, {
+              x: caliper.x,
+              y: caliper.y,
+              color: '#e07a5f',
+              count: 10,
+            });
             pushFeedback(
               state,
               `✗ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,

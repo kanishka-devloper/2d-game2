@@ -34,6 +34,11 @@ import {
   getActiveNoiseForSentries,
   DEFAULT_NOISE_CONFIG,
 } from './systems/noise.js';
+import {
+  createEffectsState,
+  spawnBurst,
+  updateEffects,
+} from './systems/effects.js';
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
@@ -77,6 +82,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     plaster: createPlasterState(level.plaster),
     sentries: createSentries(level.sentries),
     noise: createNoiseState(DEFAULT_NOISE_CONFIG),
+    effects: createEffectsState(),
     audioMuted: false,
     onAudioEvent: null,
     selectedLaneIndex: 0,
@@ -109,6 +115,7 @@ export function loadLevel(state, levelId) {
   state.plaster = createPlasterState(level.plaster);
   state.sentries = createSentries(level.sentries);
   state.noise = createNoiseState(DEFAULT_NOISE_CONFIG);
+  state.effects = createEffectsState();
   state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
@@ -157,6 +164,7 @@ export function updateGameplay(state, dt) {
   updateCalipers(state.calipers, dt);
   updatePlaster(state.plaster, dt);
   updateNoise(state.noise, dt);
+  updateEffects(state.effects, dt);
 
   const sentryEvents = updateSentries(
     state.sentries,
@@ -312,6 +320,12 @@ export function applyTreatment(state) {
         action: 'lime_treatment',
         x: activeCaliper.x,
         y: activeCaliper.y,
+      });
+      spawnBurst(state.effects, {
+        x: activeCaliper.x,
+        y: activeCaliper.y,
+        color: '#8fc0a9',
+        count: 10,
       });
     }
     state.onAudioEvent?.('lime_treatment');

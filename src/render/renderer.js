@@ -26,9 +26,10 @@ export function renderFrame(ctx, state) {
   drawTimberScaffold(ctx);
   drawLanes(ctx, state.lanes);
   drawParts(ctx, state.parts);
-  drawCalipers(ctx, state.calipers);
+  drawCalipers(ctx, state.calipers, state.plaster);
   drawNoiseWaves(ctx, state.noise.events);
-  drawSentries(ctx, state.sentries);
+  drawEffects(ctx, state.effects);
+  drawSentries(ctx, state.sentries, state.elapsedTime);
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
@@ -62,6 +63,12 @@ export function renderFrame(ctx, state) {
     drawStatusModal(ctx, 'TIME EXPIRED', 'Press Enter or Space to Retry Level');
   }
 
+  if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
   ctx.restore();
 }
 
@@ -92,6 +99,12 @@ function drawDomeBackdrop(ctx, elapsedTime) {
     ctx.lineTo(Math.cos(angle) * 720, Math.sin(angle) * 720);
     ctx.stroke();
   }
+  if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
   ctx.restore();
 
   const pulse = 0.05 + Math.sin(elapsedTime * 0.8) * 0.015;
@@ -195,6 +208,12 @@ function drawLaneEmblem(ctx, emblem, cx, cy, color) {
     ctx.closePath();
   }
   ctx.stroke();
+  if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
   ctx.restore();
 }
 
@@ -246,7 +265,13 @@ function drawParts(ctx, parts) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${part.width}mm`, 0, 1);
 
-    ctx.restore();
+    if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
+  ctx.restore();
   }
 }
 
@@ -264,11 +289,37 @@ function drawNoiseWaves(ctx, events) {
     ctx.beginPath();
     ctx.arc(ev.x, ev.y, radius, 0, Math.PI * 2);
     ctx.stroke();
+    if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
+  ctx.restore();
+  }
+}
+
+function drawEffects(ctx, effects) {
+  if (!effects) {
+    return;
+  }
+  for (const d of effects.ambientDust) {
+    ctx.fillStyle = `rgba(243, 231, 207, ${d.alpha})`;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const p of effects.particles) {
+    const alpha = Math.max(0, p.ttl / p.maxTtl);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     ctx.restore();
   }
 }
 
-function drawSentries(ctx, sentries) {
+function drawSentries(ctx, sentries, elapsedTime = 0) {
   for (const sentry of sentries) {
     ctx.save();
     ctx.translate(sentry.x, sentry.y);
@@ -304,10 +355,11 @@ function drawSentries(ctx, sentries) {
     ctx.arc(0, -13, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Facing lantern/halberd indicator
+    // Facing lantern/halberd indicator with subtle sway
+    const sway = Math.sin(elapsedTime * 3.5 + sentry.id) * 1.8;
     ctx.fillStyle = sentry.state === 'alert' ? '#e07a5f' : PALETTE.goldBright;
     ctx.beginPath();
-    ctx.arc(sentry.direction * 11, -2, 3.5, 0, Math.PI * 2);
+    ctx.arc(sentry.direction * 11, -2 + sway, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
     // State badge
@@ -321,7 +373,13 @@ function drawSentries(ctx, sentries) {
       ctx.fillText(sentry.state === 'alert' ? 'ALERT!' : 'INVESTIGATE', 0, -30);
     }
 
-    ctx.restore();
+    if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
+  ctx.restore();
   }
 }
 
@@ -565,7 +623,7 @@ function drawFeedbackBar(ctx, state) {
   ctx.fillText('1-3: Lane · [/]: ±1mm · L: Lime', LOGICAL_WIDTH - 56, 657);
 }
 
-function drawCalipers(ctx, calipers) {
+function drawCalipers(ctx, calipers, plaster) {
   for (const caliper of calipers) {
     ctx.save();
     ctx.translate(caliper.x, caliper.y);
@@ -610,6 +668,23 @@ function drawCalipers(ctx, calipers) {
     ctx.fillRect(-18, halfGap, 36, 12);
     ctx.strokeRect(-18, halfGap, 36, 12);
 
+    // Plaster dryness crust indicator on jaws
+    if (plaster && plaster.stage !== 'fresh') {
+      ctx.strokeStyle =
+        plaster.stage === 'dry'
+          ? 'rgba(192, 75, 56, 0.8)'
+          : plaster.stage === 'nearly_dry'
+          ? 'rgba(224, 122, 95, 0.65)'
+          : 'rgba(200, 162, 90, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, -halfGap - 6);
+      ctx.lineTo(14, -halfGap - 6);
+      ctx.moveTo(-14, halfGap + 6);
+      ctx.lineTo(14, halfGap + 6);
+      ctx.stroke();
+    }
+
     // Prominent opening readout badge
     const badgeY = -66;
     ctx.fillStyle = isSelected ? PALETTE.terracottaDeep : PALETTE.timberDark;
@@ -624,7 +699,13 @@ function drawCalipers(ctx, calipers) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${caliper.openingMm}mm`, 0, badgeY + 11);
 
-    ctx.restore();
+    if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
+  ctx.restore();
   }
 }
 
@@ -647,6 +728,12 @@ function drawLevelIntroBanner(ctx, level) {
   ctx.fillStyle = PALETTE.parchmentLight;
   ctx.font = '13px Georgia, "Times New Roman", serif';
   ctx.fillText(level.description, 640, 144);
+  if (state.effects?.screenFade > 0) {
+    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
+    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
   ctx.restore();
 }
 
