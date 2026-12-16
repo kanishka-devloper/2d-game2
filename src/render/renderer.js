@@ -254,13 +254,7 @@ function drawParts(ctx, parts) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${part.width}mm`, 0, 1);
 
-    if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
-  ctx.restore();
+    ctx.restore();
   }
 }
 
@@ -278,13 +272,7 @@ function drawNoiseWaves(ctx, events) {
     ctx.beginPath();
     ctx.arc(ev.x, ev.y, radius, 0, Math.PI * 2);
     ctx.stroke();
-    if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
-  ctx.restore();
+    ctx.restore();
   }
 }
 
@@ -362,13 +350,7 @@ function drawSentries(ctx, sentries, elapsedTime = 0) {
       ctx.fillText(sentry.state === 'alert' ? 'ALERT!' : 'INVESTIGATE', 0, -30);
     }
 
-    if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
-  ctx.restore();
+    ctx.restore();
   }
 }
 
@@ -711,11 +693,6 @@ function drawLevelIntroBanner(ctx, level) {
   ctx.fillStyle = PALETTE.parchmentLight;
   ctx.font = '13px Georgia, "Times New Roman", serif';
   ctx.fillText(level.description, 640, 144);
-  if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
 
   ctx.restore();
 }
