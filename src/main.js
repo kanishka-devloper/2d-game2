@@ -133,10 +133,19 @@ function hitTestLevelCard(x, y) {
 
 let lastAnnouncedMode = null;
 let lastAnnouncedLevelId = null;
+let lastAnnouncedNotice = '';
 
 function announceStateIfChanged() {
   if (!srStatus) {
     return;
+  }
+  if (state.mode === GAME_STATES.LEVEL_SELECT) {
+    if (state.levelSelectNotice && state.levelSelectNotice !== lastAnnouncedNotice) {
+      lastAnnouncedNotice = state.levelSelectNotice;
+      srStatus.textContent = state.levelSelectNotice;
+    } else if (!state.levelSelectNotice) {
+      lastAnnouncedNotice = '';
+    }
   }
   const modeChanged = state.mode !== lastAnnouncedMode;
   const levelChanged =

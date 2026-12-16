@@ -68,6 +68,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     timeRemainingSec: level.timeLimitSec,
     levelIntroTimer: 0,
     campaignProgress: loadCampaignProgress(),
+    levelSelectNotice: '',
     pointer: {
       x: 640,
       y: 360,
@@ -209,8 +210,10 @@ export function completeCurrentLevel(state) {
 
 export function launchLevelFromSelect(state, levelId) {
   if (!isLevelUnlocked(state.campaignProgress, levelId)) {
+    state.levelSelectNotice = 'LOCKED — Complete the previous level to unlock.';
     return false;
   }
+  state.levelSelectNotice = '';
   state.campaignProgress.selectedLevel = levelId;
   saveCampaignProgress(state.campaignProgress);
   loadLevel(state, levelId);
@@ -221,6 +224,7 @@ export function launchLevelFromSelect(state, levelId) {
 export function moveLevelSelection(state, delta) {
   const next = Math.max(1, Math.min(TOTAL_LEVELS, state.campaignProgress.selectedLevel + delta));
   state.campaignProgress.selectedLevel = next;
+  state.levelSelectNotice = '';
   return next;
 }
 

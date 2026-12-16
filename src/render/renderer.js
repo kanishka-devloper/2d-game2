@@ -805,6 +805,17 @@ function drawLevelSelectScreen(ctx, state) {
     ctx.fillText(badgeText, cx + 81, cy + 141);
   }
 
+  const selectedUnlocked = isLevelUnlocked(
+    state.campaignProgress,
+    state.campaignProgress.selectedLevel
+  );
+  if (!selectedUnlocked) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = state.levelSelectNotice ? '#e07a5f' : PALETTE.goldBright;
+    ctx.font = 'bold 14px Georgia, "Times New Roman", serif';
+    ctx.fillText('LOCKED — Complete the previous level to unlock.', LOGICAL_WIDTH / 2, 586);
+  }
+
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.parchmentLight;
   ctx.font = '14px Georgia, "Times New Roman", serif';
