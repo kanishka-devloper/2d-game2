@@ -73,7 +73,9 @@ const {
   adjustCaliper,
   applyTreatment,
   launchLevelFromSelect,
+  completeHowToPlay,
 } = await import('../src/state.js');
+const { SAVE_KEY, loadCampaignProgress } = await import('../src/systems/campaign.js');
 const { LEVELS } = await import('../src/levels.js');
 const { createPart } = await import('../src/entities/part.js');
 const { emitNoiseEvent } = await import('../src/systems/noise.js');
@@ -152,5 +154,15 @@ setGameState(s, GAME_STATES.PLAYING);
 s.timeRemainingSec = 0.05;
 updateGameplay(s, 0.1);
 assert(s.mode === GAME_STATES.LOST && s.campaignProgress.unlockedLevel === 2, 'Losing Level 2 does not unlock Level 3');
+
+// 9. How to Play onboarding & migration
+assert(s.campaignProgress.seenHowToPlay === false, 'Fresh campaign starts with seenHowToPlay=false');
+completeHowToPlay(s);
+assert(s.campaignProgress.seenHowToPlay === true && s.mode === GAME_STATES.LEVEL_SELECT, 'completeHowToPlay persists flag and enters LEVEL_SELECT');
+const reloadedWithFlag = loadCampaignProgress(globalThis.localStorage);
+assert(reloadedWithFlag.seenHowToPlay === true, 'seenHowToPlay persists across reload');
+globalThis.localStorage.setItem(SAVE_KEY, JSON.stringify({ unlockedLevel: 2, completedLevels: [1] }));
+const migrated = loadCampaignProgress(globalThis.localStorage);
+assert(migrated.seenHowToPlay === false, 'Legacy save without seenHowToPlay migrates as false');
 
 print(`INTEGRATION_PASS: ${passed} assertions passed`);

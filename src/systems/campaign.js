@@ -7,6 +7,7 @@ export function createDefaultCampaignProgress() {
     completedLevels: [],
     selectedLevel: 1,
     campaignCompleted: false,
+    seenHowToPlay: false,
   };
 }
 
@@ -91,6 +92,7 @@ export function loadCampaignProgress(storage = getSafeStorage()) {
       completedLevels,
       selectedLevel,
       campaignCompleted,
+      seenHowToPlay: parsed.seenHowToPlay === true,
     };
   } catch {
     return fallback;

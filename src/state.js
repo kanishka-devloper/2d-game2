@@ -42,6 +42,7 @@ import {
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
+  HOW_TO_PLAY: 'HOW_TO_PLAY',
   LEVEL_SELECT: 'LEVEL_SELECT',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
@@ -233,6 +234,12 @@ export function launchLevelFromSelect(state, levelId) {
   loadLevel(state, levelId);
   setGameState(state, GAME_STATES.PLAYING);
   return true;
+}
+
+export function completeHowToPlay(state) {
+  state.campaignProgress.seenHowToPlay = true;
+  saveCampaignProgress(state.campaignProgress);
+  setGameState(state, GAME_STATES.LEVEL_SELECT);
 }
 
 export function moveLevelSelection(state, delta) {

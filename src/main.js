@@ -10,6 +10,7 @@ import {
   applyTreatment,
   launchLevelFromSelect,
   moveLevelSelection,
+  completeHowToPlay,
 } from './state.js';
 import { TOTAL_LEVELS } from './systems/campaign.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
@@ -37,7 +38,13 @@ state.onAudioEvent = (eventType) => {
 
 function handleConfirm() {
   if (state.mode === GAME_STATES.MENU) {
-    setGameState(state, GAME_STATES.LEVEL_SELECT);
+    if (!state.campaignProgress.seenHowToPlay) {
+      setGameState(state, GAME_STATES.HOW_TO_PLAY);
+    } else {
+      setGameState(state, GAME_STATES.LEVEL_SELECT);
+    }
+  } else if (state.mode === GAME_STATES.HOW_TO_PLAY) {
+    completeHowToPlay(state);
   } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
     launchLevelFromSelect(state, state.campaignProgress.selectedLevel);
   } else if (state.mode === GAME_STATES.PAUSED) {
@@ -89,6 +96,12 @@ attachInput(canvas, state, {
     audio.unlock();
     state.audioMuted = audio.toggleMute();
   },
+  onHowToPlay: () => {
+    audio.unlock();
+    if (state.mode === GAME_STATES.MENU || state.mode === GAME_STATES.LEVEL_SELECT) {
+      setGameState(state, GAME_STATES.HOW_TO_PLAY);
+    }
+  },
   onDevLoadLevel: (levelId) => {
     if (!DEV_MODE) {
       return;
@@ -105,7 +118,9 @@ attachInput(canvas, state, {
   onClick: (x, y) => {
     audio.unlock();
     if (state.mode === GAME_STATES.MENU) {
-      setGameState(state, GAME_STATES.LEVEL_SELECT);
+      handleConfirm();
+    } else if (state.mode === GAME_STATES.HOW_TO_PLAY) {
+      completeHowToPlay(state);
     } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
       const clickedId = hitTestLevelCard(x, y);
       if (clickedId !== null) {
@@ -166,7 +181,9 @@ function announceStateIfChanged() {
   lastAnnouncedLevelId = state.currentLevelId;
 
   if (state.mode === GAME_STATES.MENU) {
-    srStatus.textContent = 'Main menu. Press Enter or click to select a level.';
+    srStatus.textContent = 'Main menu. Press Enter or click to begin, or H for How to Play.';
+  } else if (state.mode === GAME_STATES.HOW_TO_PLAY) {
+    srStatus.textContent = 'How to Play. Press Enter, Space, or click to continue to Level Select.';
   } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
     srStatus.textContent = 'Level selection. Use arrow keys to choose a level and Enter to start.';
   } else if (state.mode === GAME_STATES.PLAYING) {

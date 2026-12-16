@@ -33,6 +33,8 @@ export function renderFrame(ctx, state) {
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
+  } else if (state.mode === GAME_STATES.HOW_TO_PLAY) {
+    drawHowToPlayScreen(ctx);
   } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
     drawLevelSelectScreen(ctx, state);
   } else if (state.mode === GAME_STATES.PLAYING) {
@@ -436,7 +438,73 @@ function drawMenuOverlay(ctx, elapsedTime) {
 
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = '14px Georgia, "Times New Roman", serif';
-  ctx.fillText('Click or press Enter / Space to enter the scaffold', LOGICAL_WIDTH / 2, cardY + 272);
+  ctx.fillText('Click or press Enter / Space to enter  |  [H] HOW TO PLAY', LOGICAL_WIDTH / 2, cardY + 272);
+}
+
+function drawHowToPlayScreen(ctx) {
+  ctx.fillStyle = 'rgba(27, 20, 16, 0.72)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  const w = 780;
+  const h = 490;
+  const x = (LOGICAL_WIDTH - w) / 2;
+  const y = (LOGICAL_HEIGHT - h) / 2;
+
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = PALETTE.terracottaDeep;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = PALETTE.goldMuted;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 10, y + 10, w - 20, h - 20);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.terracottaDeep;
+  ctx.font = 'bold 30px Georgia, "Times New Roman", serif';
+  ctx.fillText('HOW TO PLAY — WORKSHOP GUIDE', LOGICAL_WIDTH / 2, y + 54);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.terracottaDeep;
+  ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
+  ctx.fillText('OBJECTIVE', x + 44, y + 100);
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = '15px Georgia, "Times New Roman", serif';
+  ctx.fillText('Sort incoming stone parts into their lane and match their width within ±1 mm', x + 44, y + 124);
+  ctx.fillText('until you reach the level quota before the timer expires.', x + 44, y + 146);
+
+  ctx.fillStyle = PALETTE.terracottaDeep;
+  ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
+  ctx.fillText('CONTROLS', x + 44, y + 190);
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = '15px Georgia, "Times New Roman", serif';
+  ctx.fillText('• 1, 2, 3 : Select sorting lane', x + 44, y + 216);
+  ctx.fillText('• [  /  ] : Decrease or increase caliper opening by 1 mm', x + 44, y + 240);
+  ctx.fillText('• L : Apply fresh lime treatment to moisten drying plaster', x + 44, y + 264);
+  ctx.fillText('• M : Mute / unmute audio    |    Esc : Pause / resume', x + 44, y + 288);
+
+  ctx.fillStyle = PALETTE.terracottaDeep;
+  ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
+  ctx.fillText('HAZARDS', x + 44, y + 332);
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = '15px Georgia, "Times New Roman", serif';
+  ctx.fillText('• Drying Plaster: Harder to adjust as it dries; locks calipers at 0%.', x + 44, y + 358);
+  ctx.fillText('• Sentries: Loud rejections & dry scrapes alert sentries (-4s time penalty).', x + 44, y + 382);
+
+  const btnW = 240;
+  const btnH = 44;
+  const btnX = (LOGICAL_WIDTH - btnW) / 2;
+  const btnY = y + h - 72;
+  ctx.fillStyle = PALETTE.terracotta;
+  ctx.fillRect(btnX, btnY, btnW, btnH);
+  ctx.strokeStyle = PALETTE.goldBright;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(btnX, btnY, btnW, btnH);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = 'bold 17px Georgia, "Times New Roman", serif';
+  ctx.fillText('START', LOGICAL_WIDTH / 2, btnY + 28);
 }
 
 function drawPlayingHud(ctx, state) {
