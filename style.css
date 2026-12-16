@@ -1,0 +1,40 @@
+:root {
+  --bg-ink: #1b1410;
+  --parchment: #efe3cb;
+  --terracotta: #b85d3b;
+  --gold-muted: #c8a25a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--parchment);
+}
+
+#stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 38%, #2c2018 0%, #150f0b 100%);
+}
+
+#game-canvas {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(200, 162, 90, 0.28);
+  cursor: default;
+}

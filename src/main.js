@@ -1,0 +1,55 @@
+import { GAME_STATES, createInitialState, setGameState } from './state.js';
+import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
+import { renderFrame } from './render/renderer.js';
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+canvas.width = LOGICAL_WIDTH;
+canvas.height = LOGICAL_HEIGHT;
+
+const state = createInitialState();
+
+function handleConfirm() {
+  if (state.mode === GAME_STATES.MENU) {
+    setGameState(state, GAME_STATES.PLAYING);
+  } else if (state.mode === GAME_STATES.PAUSED) {
+    setGameState(state, GAME_STATES.PLAYING);
+  } else if (state.mode === GAME_STATES.WON || state.mode === GAME_STATES.LOST) {
+    setGameState(state, GAME_STATES.MENU);
+  }
+}
+
+function handlePauseToggle() {
+  if (state.mode === GAME_STATES.PLAYING) {
+    setGameState(state, GAME_STATES.PAUSED);
+  } else if (state.mode === GAME_STATES.PAUSED) {
+    setGameState(state, GAME_STATES.PLAYING);
+  }
+}
+
+attachInput(canvas, state, {
+  onConfirm: handleConfirm,
+  onPauseToggle: handlePauseToggle,
+  onClick: () => {
+    if (state.mode === GAME_STATES.MENU) {
+      setGameState(state, GAME_STATES.PLAYING);
+    }
+  },
+});
+
+let lastTimestamp = 0;
+
+function loop(timestamp) {
+  const dt = lastTimestamp === 0 ? 0 : Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+  lastTimestamp = timestamp;
+
+  if (state.mode !== GAME_STATES.PAUSED) {
+    state.elapsedTime += dt;
+  }
+
+  renderFrame(ctx, state);
+  window.requestAnimationFrame(loop);
+}
+
+window.requestAnimationFrame(loop);
