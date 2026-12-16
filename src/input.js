@@ -28,6 +28,8 @@ export function attachInput(canvas, state, handlers) {
       handlers.onAdjustCaliper?.(1);
     } else if (event.key === 'l' || event.key === 'L') {
       handlers.onLimeTreatment?.();
+    } else if (event.key === 'm' || event.key === 'M') {
+      handlers.onToggleMute?.();
     }
   };
 

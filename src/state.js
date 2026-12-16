@@ -56,6 +56,8 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     plaster: createPlasterState(DEFAULT_PLASTER_CONFIG),
     sentries: createSentries(DEFAULT_SENTRY_CONFIGS),
     noise: createNoiseState(DEFAULT_NOISE_CONFIG),
+    audioMuted: false,
+    onAudioEvent: null,
     selectedLaneIndex: 0,
     parts: [],
     nextPartId: 1,
@@ -121,8 +123,10 @@ export function updateGameplay(state, dt) {
   );
   for (const ev of sentryEvents) {
     if (ev.type === 'alert') {
+      state.onAudioEvent?.('sentry_alert');
       pushFeedback(state, `Sentry #${ev.sentryId} ALERTED by loud noise!`, '#e07a5f');
     } else if (ev.type === 'investigate') {
+      state.onAudioEvent?.('sentry_investigate');
       pushFeedback(state, `Sentry #${ev.sentryId} investigating sound...`, '#e1be75');
     } else if (ev.type === 'return') {
       pushFeedback(state, `Sentry #${ev.sentryId} returned to patrol`, '#dfd0b4');
@@ -211,6 +215,7 @@ export function adjustCaliper(state, deltaSteps) {
       x: result.caliper.x,
       y: result.caliper.y,
     });
+    state.onAudioEvent?.('caliper_adjust');
     pushFeedback(
       state,
       `Lane ${result.caliper.laneId + 1} Caliper → ${result.caliper.openingMm}mm`,
@@ -234,6 +239,7 @@ export function applyTreatment(state) {
         y: activeCaliper.y,
       });
     }
+    state.onAudioEvent?.('lime_treatment');
     pushFeedback(
       state,
       `Fresh lime applied! Moisture ${Math.round(res.moisture)}% (${res.treatmentsLeft} left)`,

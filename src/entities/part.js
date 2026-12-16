@@ -84,6 +84,7 @@ export function updateParts(state, dt) {
               x: caliper.x,
               y: caliper.y,
             });
+            state.onAudioEvent?.('part_sorted');
             pushFeedback(
               state,
               `✓ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,
@@ -98,6 +99,7 @@ export function updateParts(state, dt) {
               x: caliper.x,
               y: caliper.y,
             });
+            state.onAudioEvent?.('part_rejected');
             pushFeedback(
               state,
               `✗ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,

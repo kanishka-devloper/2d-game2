@@ -439,7 +439,8 @@ function drawPlayingHud(ctx, state) {
     : state.sentries.some((s) => s.state === 'investigate')
     ? 'INVESTIGATE'
     : 'PATROL';
-  const summary = `NOISE: ${noisePct}%  |  SENTRY: ${sentryState}  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  ±${tolerance}mm  |  ESC`;
+  const audioLabel = state.audioMuted ? 'MUTED' : 'ON';
+  const summary = `NOISE: ${noisePct}%  |  SENTRY: ${sentryState}  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  AUDIO [M]: ${audioLabel}  |  ESC`;
   ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
 }
 

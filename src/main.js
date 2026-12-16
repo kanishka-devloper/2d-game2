@@ -10,6 +10,7 @@ import {
 } from './state.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
 import { renderFrame } from './render/renderer.js';
+import { createAudioSystem } from './systems/audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -18,6 +19,13 @@ canvas.width = LOGICAL_WIDTH;
 canvas.height = LOGICAL_HEIGHT;
 
 const state = createInitialState();
+const audio = createAudioSystem();
+
+state.onAudioEvent = (eventType) => {
+  if (state.mode === GAME_STATES.PLAYING) {
+    audio.play(eventType);
+  }
+};
 
 function handleConfirm() {
   if (state.mode === GAME_STATES.MENU) {
@@ -39,18 +47,32 @@ function handlePauseToggle() {
 }
 
 attachInput(canvas, state, {
-  onConfirm: handleConfirm,
-  onPauseToggle: handlePauseToggle,
+  onConfirm: () => {
+    audio.unlock();
+    handleConfirm();
+  },
+  onPauseToggle: () => {
+    audio.unlock();
+    handlePauseToggle();
+  },
   onSelectLane: (laneIndex) => {
+    audio.unlock();
     selectLane(state, laneIndex);
   },
   onAdjustCaliper: (deltaSteps) => {
+    audio.unlock();
     adjustCaliper(state, deltaSteps);
   },
   onLimeTreatment: () => {
+    audio.unlock();
     applyTreatment(state);
   },
+  onToggleMute: () => {
+    audio.unlock();
+    state.audioMuted = audio.toggleMute();
+  },
   onClick: () => {
+    audio.unlock();
     if (state.mode === GAME_STATES.MENU) {
       resetGameplayState(state);
       setGameState(state, GAME_STATES.PLAYING);
