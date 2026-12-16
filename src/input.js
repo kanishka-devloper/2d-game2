@@ -15,7 +15,25 @@ export function toLogicalCoords(canvas, clientX, clientY) {
 }
 
 export function attachInput(canvas, state, handlers) {
+  const heldKeys = new Set();
+
   const onKeyDown = (event) => {
+    const keyId = event.code || event.key;
+    if (event.repeat || heldKeys.has(keyId)) {
+      return;
+    }
+    heldKeys.add(keyId);
+
+    if (
+      event.key === ' ' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown'
+    ) {
+      event.preventDefault?.();
+    }
+
     if (event.key === 'Enter' || event.key === ' ') {
       handlers.onConfirm?.();
     } else if (event.key === 'Escape') {
@@ -47,6 +65,16 @@ export function attachInput(canvas, state, handlers) {
     }
   };
 
+  const onKeyUp = (event) => {
+    const keyId = event.code || event.key;
+    heldKeys.delete(keyId);
+  };
+
+  const resetInputs = () => {
+    heldKeys.clear();
+    state.pointer.isDown = false;
+  };
+
   const onPointerMove = (event) => {
     const pos = toLogicalCoords(canvas, event.clientX, event.clientY);
     state.pointer.x = pos.x;
@@ -54,6 +82,9 @@ export function attachInput(canvas, state, handlers) {
   };
 
   const onPointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
     const pos = toLogicalCoords(canvas, event.clientX, event.clientY);
     state.pointer.x = pos.x;
     state.pointer.y = pos.y;
@@ -66,12 +97,16 @@ export function attachInput(canvas, state, handlers) {
   };
 
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', resetInputs);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointerup', onPointerUp);
 
   return () => {
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', resetInputs);
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointerup', onPointerUp);
