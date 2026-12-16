@@ -4,7 +4,6 @@ import {
   resetGameplayState,
   setGameState,
   updateGameplay,
-  togglePartSortedPlaceholder,
   selectLane,
   adjustCaliper,
 } from './state.js';
@@ -47,12 +46,10 @@ attachInput(canvas, state, {
   onAdjustCaliper: (deltaSteps) => {
     adjustCaliper(state, deltaSteps);
   },
-  onClick: (x, y) => {
+  onClick: () => {
     if (state.mode === GAME_STATES.MENU) {
       resetGameplayState(state);
       setGameState(state, GAME_STATES.PLAYING);
-    } else if (state.mode === GAME_STATES.PLAYING) {
-      togglePartSortedPlaceholder(state, x, y);
     }
   },
 });

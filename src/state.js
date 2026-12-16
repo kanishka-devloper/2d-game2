@@ -16,10 +16,10 @@ export const GAME_STATES = Object.freeze({
 });
 
 export const DEFAULT_SPAWN_CONFIG = Object.freeze({
-  spawnInterval: 2.1,
+  spawnInterval: 2.4,
   partWidths: [14, 18, 22, 26, 30, 34],
-  baseSpeed: 105,
-  speedVariance: 18,
+  baseSpeed: 88,
+  speedVariance: 12,
   maxActiveParts: 12,
 });
 
@@ -41,9 +41,9 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     spawnIndex: 0,
     spawnConfig: { ...spawnConfig },
     stats: {
-      arrived: 0,
-      sortedPlaceholder: 0,
-      unsortedPlaceholder: 0,
+      sorted: 0,
+      rejected: 0,
+      quota: 12,
     },
     feedback: [],
   };
@@ -58,9 +58,9 @@ export function resetGameplayState(state) {
   state.spawnTimer = 0.6;
   state.spawnIndex = 0;
   state.stats = {
-    arrived: 0,
-    sortedPlaceholder: 0,
-    unsortedPlaceholder: 0,
+    sorted: 0,
+    rejected: 0,
+    quota: 12,
   };
   state.feedback = [];
 }
@@ -129,24 +129,6 @@ export function spawnNextPart(state) {
     '#c8a25a'
   );
   return part;
-}
-
-export function togglePartSortedPlaceholder(state, x, y) {
-  for (let i = state.parts.length - 1; i >= 0; i--) {
-    const p = state.parts[i];
-    const halfW = p.visualWidth / 2 + 6;
-    const halfH = p.visualHeight / 2 + 6;
-    if (x >= p.x - halfW && x <= p.x + halfW && y >= p.y - halfH && y <= p.y + halfH) {
-      p.markedSorted = !p.markedSorted;
-      pushFeedback(
-        state,
-        `Part #${p.id} (${p.width}mm) ${p.markedSorted ? 'marked sorted' : 'unmarked'}`,
-        p.markedSorted ? '#e1be75' : '#dfd0b4'
-      );
-      return p;
-    }
-  }
-  return null;
 }
 
 export function selectLane(state, laneIndex) {

@@ -1,3 +1,5 @@
+import { evaluatePartAtCaliper } from './caliper.js';
+
 const MATERIALS = [
   { name: 'travertine', fill: '#dfd0b4', stroke: '#8c7656', vein: '#cbb894' },
   { name: 'terracotta', fill: '#c46a47', stroke: '#73341d', vein: '#a95131' },
@@ -25,7 +27,9 @@ export function createPart({ id, lane, width, speed, materialIndex, shapeIndex }
     direction: lane.direction,
     material: mat,
     shape,
-    status: 'moving', // 'moving' | 'sorted' | 'unsorted'
+    status: 'moving', // 'moving' | 'sorted' | 'rejected'
+    measured: false,
+    rejectTimer: 0,
     alpha: 1,
   };
 }
@@ -39,8 +43,9 @@ export function updateParts(state, dt) {
       lane.pulseTimer = Math.max(0, lane.pulseTimer - dt);
     }
 
+    const caliper = state.calipers[lane.id];
     const laneParts = state.parts
-      .filter((p) => p.laneId === lane.id && p.status === 'moving')
+      .filter((p) => p.laneId === lane.id && (p.status === 'moving' || p.status === 'sorted'))
       .sort((a, b) => (lane.direction >= 0 ? b.x - a.x : a.x - b.x));
 
     for (let i = 0; i < laneParts.length; i++) {
@@ -60,26 +65,59 @@ export function updateParts(state, dt) {
 
       part.x = nextX;
 
-      // Check destination arrival
-      const reachedDest =
-        lane.direction >= 0
-          ? part.x >= lane.destinationX + lane.destinationWidth * 0.45
-          : part.x <= lane.destinationX + lane.destinationWidth * 0.55;
+      // Measurement at caliper station (once per part)
+      if (!part.measured && caliper) {
+        const crossedCaliper =
+          lane.direction >= 0 ? part.x >= caliper.x : part.x <= caliper.x;
+        if (crossedCaliper) {
+          part.measured = true;
+          const result = evaluatePartAtCaliper(part, caliper);
+          caliper.measurePulse = 1;
+          caliper.lastOutcome = result.matched ? 'match' : 'reject';
 
-      if (reachedDest) {
-        part.status = part.markedSorted ? 'sorted' : 'unsorted';
-        lane.pulseTimer = 0.45;
-        state.stats.arrived += 1;
-        if (part.status === 'sorted') {
-          state.stats.sortedPlaceholder += 1;
-        } else {
-          state.stats.unsortedPlaceholder += 1;
+          if (result.matched) {
+            part.status = 'sorted';
+            state.stats.sorted += 1;
+            pushFeedback(
+              state,
+              `✓ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,
+              '#e1be75'
+            );
+          } else {
+            part.status = 'rejected';
+            part.rejectTimer = 0.35;
+            state.stats.rejected += 1;
+            pushFeedback(
+              state,
+              `✗ #${part.id}: ${result.partWidth}mm vs ${result.caliperOpening}mm (Δ${result.diff}mm)`,
+              '#e07a5f'
+            );
+          }
         }
-        pushFeedback(
-          state,
-          `Part #${part.id} (${part.width}mm) → ${lane.label.split('·')[0].trim()}`,
-          part.status === 'sorted' ? '#e1be75' : '#dfd0b4'
-        );
+      }
+
+      // Check destination arrival for sorted parts
+      if (part.status === 'sorted') {
+        const reachedDest =
+          lane.direction >= 0
+            ? part.x >= lane.destinationX + lane.destinationWidth * 0.45
+            : part.x <= lane.destinationX + lane.destinationWidth * 0.55;
+
+        if (reachedDest) {
+          lane.pulseTimer = 0.45;
+          toRemove.add(part.id);
+        }
+      }
+    }
+  }
+
+  // Animate and clean up rejected parts
+  for (const part of state.parts) {
+    if (part.status === 'rejected') {
+      part.rejectTimer -= dt;
+      part.y += 45 * dt;
+      part.alpha = Math.max(0, part.rejectTimer / 0.35);
+      if (part.rejectTimer <= 0) {
         toRemove.add(part.id);
       }
     }

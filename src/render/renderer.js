@@ -180,6 +180,7 @@ function drawLaneEmblem(ctx, emblem, cx, cy, color) {
 function drawParts(ctx, parts) {
   for (const part of parts) {
     ctx.save();
+    ctx.globalAlpha = part.alpha ?? 1;
     ctx.translate(part.x, part.y);
 
     const hw = part.visualWidth / 2;
@@ -203,9 +204,17 @@ function drawParts(ctx, parts) {
     ctx.lineTo(hw * 0.45, hh * 0.25);
     ctx.stroke();
 
-    // Outer chisel border (gold if marked sorted placeholder)
-    ctx.strokeStyle = part.markedSorted ? PALETTE.goldBright : part.material.stroke;
-    ctx.lineWidth = part.markedSorted ? 3 : 2;
+    // Outer chisel border (gold if sorted, terracotta-red if rejected)
+    if (part.status === 'sorted') {
+      ctx.strokeStyle = PALETTE.goldBright;
+      ctx.lineWidth = 3;
+    } else if (part.status === 'rejected') {
+      ctx.strokeStyle = '#e07a5f';
+      ctx.lineWidth = 3;
+    } else {
+      ctx.strokeStyle = part.material.stroke;
+      ctx.lineWidth = 2;
+    }
     drawPartShapePath(ctx, part.shape, hw, hh, 0, 0);
     ctx.stroke();
 
@@ -320,7 +329,8 @@ function drawPlayingHud(ctx, state) {
   ctx.fillStyle = PALETTE.goldBright;
   ctx.font = '14px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'right';
-  const summary = `ARRIVED: ${state.stats.arrived}  |  SORTED: ${state.stats.sortedPlaceholder}  |  UNSORTED: ${state.stats.unsortedPlaceholder}  |  ESC: PAUSE`;
+  const tolerance = state.calipers[0]?.toleranceMm ?? 1;
+  const summary = `QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJECTED: ${state.stats.rejected}  |  TOLERANCE: ±${tolerance}mm  |  ESC: PAUSE`;
   ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
 }
 
@@ -353,6 +363,16 @@ function drawCalipers(ctx, calipers) {
     const halfGap = Math.max(12, Math.min(42, caliper.openingMm * 0.95));
     const isSelected = caliper.selected;
     const pulse = caliper.adjustPulse;
+
+    // Measurement outcome flash
+    if (caliper.measurePulse > 0) {
+      const flashColor =
+        caliper.lastOutcome === 'match'
+          ? `rgba(225, 190, 117, ${caliper.measurePulse * 0.45})`
+          : `rgba(224, 122, 95, ${caliper.measurePulse * 0.45})`;
+      ctx.fillStyle = flashColor;
+      ctx.fillRect(-26, -48, 52, 96);
+    }
 
     // Selected lane highlight halo
     if (isSelected) {
