@@ -24,7 +24,7 @@ export function getResistanceCooldown(stage) {
     return Infinity;
   }
   if (stage === 'nearly_dry') {
-    return 0.32;
+    return 0.24;
   }
   if (stage === 'mid') {
     return 0.14;
