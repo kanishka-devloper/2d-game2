@@ -40,6 +40,10 @@ export function attachInput(canvas, state, handlers) {
       handlers.onDevLoadLevel?.(5);
     } else if (event.key === 'F6') {
       handlers.onDevLoadLevel?.(6);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      handlers.onNavigate?.(-1);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      handlers.onNavigate?.(1);
     }
   };
 

@@ -1,5 +1,7 @@
 import { GAME_STATES } from '../state.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../input.js';
+import { LEVELS } from '../levels.js';
+import { isLevelUnlocked, isLevelCompleted, TOTAL_LEVELS } from '../systems/campaign.js';
 
 const PALETTE = {
   parchmentLight: '#f3e7cf',
@@ -30,6 +32,8 @@ export function renderFrame(ctx, state) {
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
+  } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
+    drawLevelSelectScreen(ctx, state);
   } else if (state.mode === GAME_STATES.PLAYING) {
     drawPlayingHud(ctx, state);
     drawFeedbackBar(ctx, state);
@@ -41,9 +45,21 @@ export function renderFrame(ctx, state) {
     drawFeedbackBar(ctx, state);
     drawStatusModal(ctx, 'WORK PAUSED', 'Press Esc or Enter to resume');
   } else if (state.mode === GAME_STATES.WON) {
-    drawStatusModal(ctx, 'DOME COMPLETED', 'Press Enter to return to menu');
+    if (state.currentLevelId >= TOTAL_LEVELS) {
+      drawStatusModal(
+        ctx,
+        'MASTER OF THE DOME',
+        'Campaign Complete! Press Enter to view Level Select'
+      );
+    } else {
+      drawStatusModal(
+        ctx,
+        `LEVEL ${state.currentLevelId} COMPLETE`,
+        'Press Enter or Space for Next Level'
+      );
+    }
   } else if (state.mode === GAME_STATES.LOST) {
-    drawStatusModal(ctx, 'SCAFFOLD COMPROMISED', 'Press Enter to return to menu');
+    drawStatusModal(ctx, 'TIME EXPIRED', 'Press Enter or Space to Retry Level');
   }
 
   ctx.restore();
@@ -632,6 +648,80 @@ function drawLevelIntroBanner(ctx, level) {
   ctx.font = '13px Georgia, "Times New Roman", serif';
   ctx.fillText(level.description, 640, 144);
   ctx.restore();
+}
+
+function drawLevelSelectScreen(ctx, state) {
+  ctx.fillStyle = 'rgba(27, 20, 16, 0.72)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
+  ctx.fillText('CAMPAIGN — SELECT SCAFFOLD', LOGICAL_WIDTH / 2, 92);
+
+  ctx.fillStyle = PALETTE.goldBright;
+  ctx.font = '15px Georgia, "Times New Roman", serif';
+  const statusText = state.campaignProgress.campaignCompleted
+    ? 'Campaign Mastered! All 6 Levels Completed'
+    : `Unlocked: ${state.campaignProgress.unlockedLevel} / ${TOTAL_LEVELS}  |  Completed: ${state.campaignProgress.completedLevels.length} / ${TOTAL_LEVELS}`;
+  ctx.fillText(statusText, LOGICAL_WIDTH / 2, 126);
+
+  const cols = 3;
+  const cardW = 320;
+  const cardH = 175;
+  const gapX = 36;
+  const gapY = 28;
+  const startX = (LOGICAL_WIDTH - (cols * cardW + (cols - 1) * gapX)) / 2;
+  const startY = 170;
+
+  for (let i = 0; i < LEVELS.length; i++) {
+    const lvl = LEVELS[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const cx = startX + col * (cardW + gapX);
+    const cy = startY + row * (cardH + gapY);
+
+    const unlocked = isLevelUnlocked(state.campaignProgress, lvl.id);
+    const completed = isLevelCompleted(state.campaignProgress, lvl.id);
+    const selected = state.campaignProgress.selectedLevel === lvl.id;
+
+    ctx.fillStyle = unlocked ? PALETTE.parchmentLight : 'rgba(67, 46, 33, 0.85)';
+    ctx.fillRect(cx, cy, cardW, cardH);
+
+    ctx.strokeStyle = selected
+      ? PALETTE.goldBright
+      : unlocked
+      ? PALETTE.terracottaDeep
+      : PALETTE.timberLight;
+    ctx.lineWidth = selected ? 4 : 2;
+    ctx.strokeRect(cx, cy, cardW, cardH);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = unlocked ? PALETTE.terracottaDeep : PALETTE.parchmentDark;
+    ctx.font = 'bold 18px Georgia, "Times New Roman", serif';
+    ctx.fillText(`LEVEL ${lvl.id}: ${lvl.title.toUpperCase()}`, cx + 16, cy + 34);
+
+    ctx.fillStyle = unlocked ? PALETTE.inkMuted : PALETTE.parchmentDark;
+    ctx.font = 'italic 13px Georgia, "Times New Roman", serif';
+    ctx.fillText(lvl.subtitle, cx + 16, cy + 56);
+
+    ctx.fillStyle = unlocked ? PALETTE.ink : PALETTE.parchmentDark;
+    ctx.font = '12px Georgia, "Times New Roman", serif';
+    ctx.fillText(`Quota: ${lvl.quota}  ·  Time: ${lvl.timeLimitSec}s  ·  Lanes: ${lvl.lanes.length}`, cx + 16, cy + 88);
+
+    const badgeText = completed ? '✓ COMPLETED' : unlocked ? 'UNLOCKED' : 'LOCKED';
+    ctx.fillStyle = completed ? '#2d6a4f' : unlocked ? PALETTE.terracotta : PALETTE.timberDark;
+    ctx.fillRect(cx + 16, cy + 122, 130, 30);
+    ctx.fillStyle = PALETTE.parchmentLight;
+    ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(badgeText, cx + 81, cy + 141);
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = '14px Georgia, "Times New Roman", serif';
+  ctx.fillText('Arrow Keys: Select  |  Enter / Click: Launch  |  Esc: Back to Menu', LOGICAL_WIDTH / 2, 620);
 }
 
 function drawStatusModal(ctx, title, subtitle) {

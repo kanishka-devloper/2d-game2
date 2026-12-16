@@ -9,6 +9,13 @@ import {
 } from './entities/caliper.js';
 import { getLevelById } from './levels.js';
 import {
+  loadCampaignProgress,
+  saveCampaignProgress,
+  recordLevelCompletion,
+  isLevelUnlocked,
+  TOTAL_LEVELS,
+} from './systems/campaign.js';
+import {
   createPlasterState,
   updatePlaster,
   applyLimeTreatment,
@@ -30,6 +37,7 @@ import {
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
+  LEVEL_SELECT: 'LEVEL_SELECT',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   WON: 'WON',
@@ -54,10 +62,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     currentLevel: level,
     timeRemainingSec: level.timeLimitSec,
     levelIntroTimer: 0,
-    campaignProgress: {
-      unlockedLevel: 1,
-      completedLevels: [],
-    },
+    campaignProgress: loadCampaignProgress(),
     pointer: {
       x: 640,
       y: 360,
@@ -176,6 +181,39 @@ export function updateGameplay(state, dt) {
       state.feedback.splice(i, 1);
     }
   }
+
+  if (state.stats.sorted >= state.stats.quota) {
+    completeCurrentLevel(state);
+  } else if (state.timeRemainingSec <= 0) {
+    setGameState(state, GAME_STATES.LOST);
+  }
+}
+
+export function completeCurrentLevel(state) {
+  if (state.mode !== GAME_STATES.PLAYING) {
+    return false;
+  }
+  const newlyCompleted = recordLevelCompletion(state.campaignProgress, state.currentLevelId);
+  saveCampaignProgress(state.campaignProgress);
+  setGameState(state, GAME_STATES.WON);
+  return newlyCompleted;
+}
+
+export function launchLevelFromSelect(state, levelId) {
+  if (!isLevelUnlocked(state.campaignProgress, levelId)) {
+    return false;
+  }
+  state.campaignProgress.selectedLevel = levelId;
+  saveCampaignProgress(state.campaignProgress);
+  loadLevel(state, levelId);
+  setGameState(state, GAME_STATES.PLAYING);
+  return true;
+}
+
+export function moveLevelSelection(state, delta) {
+  const next = Math.max(1, Math.min(TOTAL_LEVELS, state.campaignProgress.selectedLevel + delta));
+  state.campaignProgress.selectedLevel = next;
+  return next;
 }
 
 export function spawnNextPart(state) {

@@ -8,7 +8,10 @@ import {
   selectLane,
   adjustCaliper,
   applyTreatment,
+  launchLevelFromSelect,
+  moveLevelSelection,
 } from './state.js';
+import { TOTAL_LEVELS } from './systems/campaign.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
 import { renderFrame } from './render/renderer.js';
 import { createAudioSystem } from './systems/audio.js';
@@ -30,12 +33,20 @@ state.onAudioEvent = (eventType) => {
 
 function handleConfirm() {
   if (state.mode === GAME_STATES.MENU) {
-    loadLevel(state, 1);
-    setGameState(state, GAME_STATES.PLAYING);
+    setGameState(state, GAME_STATES.LEVEL_SELECT);
+  } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
+    launchLevelFromSelect(state, state.campaignProgress.selectedLevel);
   } else if (state.mode === GAME_STATES.PAUSED) {
     setGameState(state, GAME_STATES.PLAYING);
-  } else if (state.mode === GAME_STATES.WON || state.mode === GAME_STATES.LOST) {
-    setGameState(state, GAME_STATES.MENU);
+  } else if (state.mode === GAME_STATES.WON) {
+    if (state.currentLevelId < TOTAL_LEVELS) {
+      launchLevelFromSelect(state, state.currentLevelId + 1);
+    } else {
+      setGameState(state, GAME_STATES.LEVEL_SELECT);
+    }
+  } else if (state.mode === GAME_STATES.LOST) {
+    loadLevel(state, state.currentLevelId);
+    setGameState(state, GAME_STATES.PLAYING);
   }
 }
 
@@ -44,6 +55,8 @@ function handlePauseToggle() {
     setGameState(state, GAME_STATES.PAUSED);
   } else if (state.mode === GAME_STATES.PAUSED) {
     setGameState(state, GAME_STATES.PLAYING);
+  } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
+    setGameState(state, GAME_STATES.MENU);
   }
 }
 
@@ -77,14 +90,45 @@ attachInput(canvas, state, {
     loadLevel(state, levelId);
     setGameState(state, GAME_STATES.PLAYING);
   },
-  onClick: () => {
+  onNavigate: (delta) => {
+    if (state.mode === GAME_STATES.LEVEL_SELECT) {
+      moveLevelSelection(state, delta);
+    }
+  },
+  onClick: (x, y) => {
     audio.unlock();
     if (state.mode === GAME_STATES.MENU) {
-      loadLevel(state, 1);
-      setGameState(state, GAME_STATES.PLAYING);
+      setGameState(state, GAME_STATES.LEVEL_SELECT);
+    } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
+      const clickedId = hitTestLevelCard(x, y);
+      if (clickedId !== null) {
+        state.campaignProgress.selectedLevel = clickedId;
+        launchLevelFromSelect(state, clickedId);
+      }
     }
   },
 });
+
+function hitTestLevelCard(x, y) {
+  const cols = 3;
+  const cardW = 320;
+  const cardH = 175;
+  const gapX = 36;
+  const gapY = 28;
+  const startX = (LOGICAL_WIDTH - (cols * cardW + (cols - 1) * gapX)) / 2;
+  const startY = 170;
+
+  for (let i = 0; i < TOTAL_LEVELS; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const cx = startX + col * (cardW + gapX);
+    const cy = startY + row * (cardH + gapY);
+    if (x >= cx && x <= cx + cardW && y >= cy && y <= cy + cardH) {
+      return i + 1;
+    }
+  }
+  return null;
+}
 
 let lastTimestamp = 0;
 
