@@ -32,13 +32,13 @@ export function renderFrame(ctx, state) {
     drawMenuOverlay(ctx, state.elapsedTime);
   } else if (state.mode === GAME_STATES.PLAYING) {
     drawPlayingHud(ctx, state);
-    drawFeedbackBar(ctx, state.feedback);
+    drawFeedbackBar(ctx, state);
     if (state.levelIntroTimer > 0) {
       drawLevelIntroBanner(ctx, state.currentLevel);
     }
   } else if (state.mode === GAME_STATES.PAUSED) {
     drawPlayingHud(ctx, state);
-    drawFeedbackBar(ctx, state.feedback);
+    drawFeedbackBar(ctx, state);
     drawStatusModal(ctx, 'WORK PAUSED', 'Press Esc or Enter to resume');
   } else if (state.mode === GAME_STATES.WON) {
     drawStatusModal(ctx, 'DOME COMPLETED', 'Press Enter to return to menu');
@@ -395,28 +395,55 @@ function drawMenuOverlay(ctx, elapsedTime) {
 }
 
 function drawPlayingHud(ctx, state) {
-  ctx.fillStyle = 'rgba(36, 24, 17, 0.88)';
-  ctx.fillRect(42, 34, LOGICAL_WIDTH - 84, 44);
+  const hudX = 42;
+  const hudY = 28;
+  const hudW = LOGICAL_WIDTH - 84;
+  const hudH = 62;
+
+  ctx.fillStyle = 'rgba(36, 24, 17, 0.90)';
+  ctx.fillRect(hudX, hudY, hudW, hudH);
   ctx.strokeStyle = PALETTE.goldMuted;
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(42, 34, LOGICAL_WIDTH - 84, 44);
+  ctx.strokeRect(hudX, hudY, hudW, hudH);
 
-  ctx.fillStyle = PALETTE.parchmentLight;
-  ctx.font = 'bold 14px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'left';
+  // 1. Campaign / Level & Timer
   const lvlLabel = state.currentLevel
     ? `LVL ${state.currentLevel.id}: ${state.currentLevel.title.toUpperCase()}`
     : 'FRESCO CALIPER';
-  ctx.fillText(lvlLabel, 62, 61);
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = 'bold 14px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(lvlLabel, 58, 50);
 
-  // Plaster moisture gauge
+  const timeSec = Math.ceil(state.timeRemainingSec ?? 0);
+  const lowTime = timeSec <= 15;
+  ctx.fillStyle = lowTime ? '#e07a5f' : PALETTE.goldBright;
+  ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
+  ctx.fillText(lowTime ? `⏱ TIME: ${timeSec}s (LOW)` : `TIME: ${timeSec}s`, 58, 73);
+
+  // 2. Sorting Progress
+  const quotaMet = state.stats.sorted >= state.stats.quota;
+  ctx.fillStyle = quotaMet ? '#8fc0a9' : PALETTE.parchmentLight;
+  ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
+  ctx.fillText(
+    quotaMet
+      ? `✓ QUOTA: ${state.stats.sorted}/${state.stats.quota}`
+      : `QUOTA: ${state.stats.sorted}/${state.stats.quota}`,
+    315,
+    50
+  );
+  ctx.fillStyle = state.stats.rejected > 0 ? '#e07a5f' : PALETTE.parchmentDark;
+  ctx.font = '12px Georgia, "Times New Roman", serif';
+  ctx.fillText(`REJECTED: ${state.stats.rejected}`, 315, 73);
+
+  // 3. Plaster Condition
   const plaster = state.plaster;
   const pct = Math.round(plaster.moisture);
-  const barX = 285;
-  const barY = 47;
-  const barW = 115;
-  const barH = 18;
-  ctx.fillStyle = 'rgba(27, 20, 16, 0.7)';
+  const barX = 475;
+  const barY = 39;
+  const barW = 130;
+  const barH = 14;
+  ctx.fillStyle = 'rgba(27, 20, 16, 0.75)';
   ctx.fillRect(barX, barY, barW, barH);
   ctx.fillStyle =
     plaster.stage === 'dry'
@@ -431,45 +458,95 @@ function drawPlayingHud(ctx, state) {
   ctx.lineWidth = 1;
   ctx.strokeRect(barX, barY, barW, barH);
 
-  ctx.fillStyle = PALETTE.parchmentLight;
+  const stageLabel =
+    plaster.stage === 'dry'
+      ? 'LOCKED'
+      : plaster.stage === 'nearly_dry'
+      ? 'CRITICAL'
+      : plaster.stage === 'mid'
+      ? 'FIRMING'
+      : 'FRESH';
+  ctx.fillStyle = plaster.stage === 'dry' || plaster.stage === 'nearly_dry' ? '#e07a5f' : PALETTE.parchmentLight;
   ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
-  ctx.fillText(`PLASTER ${pct}% · LIME [L]: ${plaster.treatmentsLeft}/${plaster.treatmentsMax}`, barX + barW + 12, 60);
+  ctx.fillText(`PLASTER ${pct}% (${stageLabel})`, barX + barW + 10, 50);
 
-  ctx.fillStyle = PALETTE.goldBright;
-  ctx.font = '14px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'right';
-  const tolerance = state.calipers[0]?.toleranceMm ?? 1;
+  ctx.fillStyle = plaster.treatmentsLeft > 0 ? PALETTE.goldBright : '#e07a5f';
+  ctx.font = '12px Georgia, "Times New Roman", serif';
+  ctx.fillText(`LIME [L]: ${plaster.treatmentsLeft}/${plaster.treatmentsMax}`, barX, 73);
+
+  // 4. Stealth & Audio
   const noisePct = Math.round(state.noise.combinedLevel);
-  const sentryState = state.sentries.some((s) => s.state === 'alert')
-    ? 'ALERT'
-    : state.sentries.some((s) => s.state === 'investigate')
-    ? 'INVESTIGATE'
-    : 'PATROL';
+  let sentryText = 'SENTRY: NONE';
+  let sentryColor = PALETTE.parchmentDark;
+  if (state.sentries.length > 0) {
+    if (state.sentries.some((s) => s.state === 'alert')) {
+      sentryText = '‼ SENTRY: ALERT';
+      sentryColor = '#e07a5f';
+    } else if (state.sentries.some((s) => s.state === 'investigate')) {
+      sentryText = '⚠ SENTRY: INVESTIGATE';
+      sentryColor = PALETTE.goldBright;
+    } else {
+      sentryText = 'SENTRY: PATROL';
+      sentryColor = '#8fc0a9';
+    }
+  }
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = noisePct >= 60 ? '#e07a5f' : PALETTE.parchmentLight;
+  ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
+  ctx.fillText(`NOISE: ${noisePct}%  |  `, LOGICAL_WIDTH - 205, 50);
+
+  ctx.fillStyle = sentryColor;
+  ctx.fillText(sentryText, LOGICAL_WIDTH - 58, 50);
+
   const audioLabel = state.audioMuted ? 'MUTED' : 'ON';
-  const timeSec = Math.ceil(state.timeRemainingSec ?? 0);
-  const summary = `NOISE: ${noisePct}%  |  TIME: ${timeSec}s  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  AUDIO [M]: ${audioLabel}  |  ESC`;
-  ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
+  ctx.fillStyle = state.audioMuted ? '#e07a5f' : PALETTE.parchmentDark;
+  ctx.font = '12px Georgia, "Times New Roman", serif';
+  ctx.fillText(`AUDIO [M]: ${audioLabel}  |  ESC: PAUSE`, LOGICAL_WIDTH - 58, 73);
 }
 
-function drawFeedbackBar(ctx, feedback) {
-  if (!feedback || feedback.length === 0) {
-    return;
-  }
-  ctx.fillStyle = 'rgba(36, 24, 17, 0.82)';
-  ctx.fillRect(42, 634, LOGICAL_WIDTH - 84, 38);
+function drawFeedbackBar(ctx, state) {
+  ctx.fillStyle = 'rgba(36, 24, 17, 0.88)';
+  ctx.fillRect(42, 632, LOGICAL_WIDTH - 84, 42);
   ctx.strokeStyle = PALETTE.goldMuted;
   ctx.lineWidth = 1;
-  ctx.strokeRect(42, 634, LOGICAL_WIDTH - 84, 38);
+  ctx.strokeRect(42, 632, LOGICAL_WIDTH - 84, 42);
 
-  const latest = feedback[0];
-  ctx.fillStyle = latest.color;
-  ctx.font = '14px Georgia, "Times New Roman", serif';
+  // Caliper network pills
+  let pillX = 56;
+  ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`WORKSHOP LOG: ${latest.text}`, 62, 658);
+  ctx.fillStyle = PALETTE.parchmentDark;
+  ctx.fillText('CALIPERS:', pillX, 657);
+  pillX += 78;
+
+  for (let i = 0; i < state.calipers.length; i++) {
+    const c = state.calipers[i];
+    ctx.fillStyle = c.selected ? PALETTE.terracotta : 'rgba(27, 20, 16, 0.7)';
+    ctx.fillRect(pillX, 642, 74, 22);
+    ctx.strokeStyle = c.selected ? PALETTE.goldBright : PALETTE.goldMuted;
+    ctx.lineWidth = c.selected ? 1.5 : 1;
+    ctx.strokeRect(pillX, 642, 74, 22);
+
+    ctx.fillStyle = PALETTE.parchmentLight;
+    ctx.textAlign = 'center';
+    ctx.fillText(`[${i + 1}] ${c.openingMm}mm`, pillX + 37, 657);
+    pillX += 82;
+  }
+
+  // Latest workshop log
+  const latest = state.feedback?.[0];
+  if (latest) {
+    ctx.fillStyle = latest.color;
+    ctx.font = '13px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(latest.text, pillX + 12, 657);
+  }
 
   ctx.fillStyle = PALETTE.parchmentDark;
+  ctx.font = '12px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'right';
-  ctx.fillText('1-3: Lane  |  [ / ]: ±1mm  |  L: Fresh Lime', LOGICAL_WIDTH - 62, 658);
+  ctx.fillText('1-3: Lane · [/]: ±1mm · L: Lime', LOGICAL_WIDTH - 56, 657);
 }
 
 function drawCalipers(ctx, calipers) {
