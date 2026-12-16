@@ -25,6 +25,7 @@ export function renderFrame(ctx, state) {
   drawLanes(ctx, state.lanes);
   drawParts(ctx, state.parts);
   drawCalipers(ctx, state.calipers);
+  drawSentries(ctx, state.sentries);
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
@@ -224,6 +225,63 @@ function drawParts(ctx, parts) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${part.width}mm`, 0, 1);
+
+    ctx.restore();
+  }
+}
+
+function drawSentries(ctx, sentries) {
+  for (const sentry of sentries) {
+    ctx.save();
+    ctx.translate(sentry.x, sentry.y);
+
+    // Detection radius ring
+    const ringColor =
+      sentry.state === 'alert'
+        ? 'rgba(224, 122, 95, 0.35)'
+        : sentry.state === 'investigate'
+        ? 'rgba(225, 190, 117, 0.3)'
+        : 'rgba(200, 162, 90, 0.14)';
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, sentry.detectionRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Watchman cloak & silhouette
+    ctx.fillStyle = PALETTE.timberDark;
+    ctx.beginPath();
+    ctx.moveTo(-10, 14);
+    ctx.lineTo(10, 14);
+    ctx.lineTo(6, -8);
+    ctx.lineTo(-6, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = PALETTE.parchmentMid;
+    ctx.beginPath();
+    ctx.arc(0, -13, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Facing lantern/halberd indicator
+    ctx.fillStyle = sentry.state === 'alert' ? '#e07a5f' : PALETTE.goldBright;
+    ctx.beginPath();
+    ctx.arc(sentry.direction * 11, -2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // State badge
+    if (sentry.state !== 'patrol') {
+      ctx.fillStyle = sentry.state === 'alert' ? '#c04b38' : PALETTE.terracottaDeep;
+      ctx.fillRect(-38, -38, 76, 16);
+      ctx.fillStyle = PALETTE.parchmentLight;
+      ctx.font = 'bold 10px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sentry.state === 'alert' ? 'ALERT!' : 'INVESTIGATE', 0, -30);
+    }
 
     ctx.restore();
   }

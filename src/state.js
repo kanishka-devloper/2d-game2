@@ -13,6 +13,11 @@ import {
   getResistanceCooldown,
   DEFAULT_PLASTER_CONFIG,
 } from './systems/plaster.js';
+import {
+  createSentries,
+  updateSentries,
+  DEFAULT_SENTRY_CONFIGS,
+} from './entities/sentry.js';
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
@@ -42,6 +47,8 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     lanes: createLanes(DEFAULT_LANE_CONFIGS),
     calipers: createCalipers(createLanes(DEFAULT_LANE_CONFIGS)),
     plaster: createPlasterState(DEFAULT_PLASTER_CONFIG),
+    sentries: createSentries(DEFAULT_SENTRY_CONFIGS),
+    noiseEvents: [],
     selectedLaneIndex: 0,
     parts: [],
     nextPartId: 1,
@@ -61,6 +68,8 @@ export function resetGameplayState(state) {
   state.lanes = createLanes(DEFAULT_LANE_CONFIGS);
   state.calipers = createCalipers(state.lanes);
   state.plaster = createPlasterState(DEFAULT_PLASTER_CONFIG);
+  state.sentries = createSentries(DEFAULT_SENTRY_CONFIGS);
+  state.noiseEvents = [];
   state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
@@ -96,6 +105,18 @@ export function updateGameplay(state, dt) {
   updateParts(state, dt);
   updateCalipers(state.calipers, dt);
   updatePlaster(state.plaster, dt);
+
+  const sentryEvents = updateSentries(state.sentries, state.noiseEvents, dt);
+  state.noiseEvents = [];
+  for (const ev of sentryEvents) {
+    if (ev.type === 'alert') {
+      pushFeedback(state, `Sentry #${ev.sentryId} ALERTED by loud noise!`, '#e07a5f');
+    } else if (ev.type === 'investigate') {
+      pushFeedback(state, `Sentry #${ev.sentryId} investigating sound...`, '#e1be75');
+    } else if (ev.type === 'return') {
+      pushFeedback(state, `Sentry #${ev.sentryId} returned to patrol`, '#dfd0b4');
+    }
+  }
 
   for (let i = state.feedback.length - 1; i >= 0; i--) {
     state.feedback[i].ttl -= dt;
@@ -198,5 +219,13 @@ export function applyTreatment(state) {
     );
   }
   return res;
+}
+
+export function emitTestNoise(state, x, y, level) {
+  if (state.mode !== GAME_STATES.PLAYING) {
+    return false;
+  }
+  state.noiseEvents.push({ x, y, level });
+  return true;
 }
 
