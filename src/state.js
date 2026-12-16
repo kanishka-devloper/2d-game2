@@ -6,6 +6,13 @@ import {
   adjustSelectedCaliper,
   updateCalipers,
 } from './entities/caliper.js';
+import {
+  createPlasterState,
+  updatePlaster,
+  applyLimeTreatment,
+  getResistanceCooldown,
+  DEFAULT_PLASTER_CONFIG,
+} from './systems/plaster.js';
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
@@ -34,6 +41,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     },
     lanes: createLanes(DEFAULT_LANE_CONFIGS),
     calipers: createCalipers(createLanes(DEFAULT_LANE_CONFIGS)),
+    plaster: createPlasterState(DEFAULT_PLASTER_CONFIG),
     selectedLaneIndex: 0,
     parts: [],
     nextPartId: 1,
@@ -52,6 +60,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
 export function resetGameplayState(state) {
   state.lanes = createLanes(DEFAULT_LANE_CONFIGS);
   state.calipers = createCalipers(state.lanes);
+  state.plaster = createPlasterState(DEFAULT_PLASTER_CONFIG);
   state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
@@ -86,6 +95,7 @@ export function updateGameplay(state, dt) {
 
   updateParts(state, dt);
   updateCalipers(state.calipers, dt);
+  updatePlaster(state.plaster, dt);
 
   for (let i = state.feedback.length - 1; i >= 0; i--) {
     state.feedback[i].ttl -= dt;
@@ -147,8 +157,17 @@ export function adjustCaliper(state, deltaSteps) {
   if (state.mode !== GAME_STATES.PLAYING) {
     return null;
   }
+  if (state.plaster.locked) {
+    pushFeedback(state, 'Plaster dried! Apply Lime [L] to unlock calipers', '#e07a5f');
+    return { caliper: null, changed: false, blocked: 'dry' };
+  }
+  if (state.plaster.adjustCooldownRemaining > 0) {
+    return { caliper: null, changed: false, blocked: 'resistance' };
+  }
+
   const result = adjustSelectedCaliper(state.calipers, deltaSteps);
   if (result && result.changed) {
+    state.plaster.adjustCooldownRemaining = getResistanceCooldown(state.plaster.stage);
     pushFeedback(
       state,
       `Lane ${result.caliper.laneId + 1} Caliper → ${result.caliper.openingMm}mm`,
@@ -156,5 +175,28 @@ export function adjustCaliper(state, deltaSteps) {
     );
   }
   return result;
+}
+
+export function applyTreatment(state) {
+  if (state.mode !== GAME_STATES.PLAYING) {
+    return null;
+  }
+  const res = applyLimeTreatment(state.plaster);
+  if (res.applied) {
+    pushFeedback(
+      state,
+      `Fresh lime applied! Moisture ${Math.round(res.moisture)}% (${res.treatmentsLeft} left)`,
+      '#8fc0a9'
+    );
+  } else if (res.reason === 'empty') {
+    pushFeedback(state, 'No lime treatments remaining!', '#e07a5f');
+  } else if (res.reason === 'cooldown') {
+    pushFeedback(
+      state,
+      `Lime bucket refilling (${state.plaster.cooldownRemaining.toFixed(1)}s)`,
+      '#c8a25a'
+    );
+  }
+  return res;
 }
 

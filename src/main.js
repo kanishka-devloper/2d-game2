@@ -6,6 +6,7 @@ import {
   updateGameplay,
   selectLane,
   adjustCaliper,
+  applyTreatment,
 } from './state.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
 import { renderFrame } from './render/renderer.js';
@@ -45,6 +46,9 @@ attachInput(canvas, state, {
   },
   onAdjustCaliper: (deltaSteps) => {
     adjustCaliper(state, deltaSteps);
+  },
+  onLimeTreatment: () => {
+    applyTreatment(state);
   },
   onClick: () => {
     if (state.mode === GAME_STATES.MENU) {

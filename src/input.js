@@ -26,6 +26,8 @@ export function attachInput(canvas, state, handlers) {
       handlers.onAdjustCaliper?.(-1);
     } else if (event.key === ']') {
       handlers.onAdjustCaliper?.(1);
+    } else if (event.key === 'l' || event.key === 'L') {
+      handlers.onLimeTreatment?.();
     }
   };
 

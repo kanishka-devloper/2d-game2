@@ -324,7 +324,33 @@ function drawPlayingHud(ctx, state) {
   ctx.fillStyle = PALETTE.parchmentLight;
   ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
-  ctx.fillText('FRESCO CALIPER — SORTING LANES', 62, 62);
+  ctx.fillText('FRESCO CALIPER', 62, 62);
+
+  // Plaster moisture gauge
+  const plaster = state.plaster;
+  const pct = Math.round(plaster.moisture);
+  const barX = 240;
+  const barY = 47;
+  const barW = 140;
+  const barH = 18;
+  ctx.fillStyle = 'rgba(27, 20, 16, 0.7)';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle =
+    plaster.stage === 'dry'
+      ? '#c04b38'
+      : plaster.stage === 'nearly_dry'
+      ? '#e07a5f'
+      : plaster.stage === 'mid'
+      ? '#c8a25a'
+      : '#8fc0a9';
+  ctx.fillRect(barX + 2, barY + 2, ((barW - 4) * pct) / 100, barH - 4);
+  ctx.strokeStyle = PALETTE.goldMuted;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(barX, barY, barW, barH);
+
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = 'bold 12px Georgia, "Times New Roman", serif';
+  ctx.fillText(`PLASTER ${pct}% · LIME [L]: ${plaster.treatmentsLeft}/${plaster.treatmentsMax}`, barX + barW + 12, 60);
 
   ctx.fillStyle = PALETTE.goldBright;
   ctx.font = '14px Georgia, "Times New Roman", serif';
@@ -352,7 +378,7 @@ function drawFeedbackBar(ctx, feedback) {
 
   ctx.fillStyle = PALETTE.parchmentDark;
   ctx.textAlign = 'right';
-  ctx.fillText('1-3: Select Lane  |  [ / ]: Adjust ±1mm', LOGICAL_WIDTH - 62, 658);
+  ctx.fillText('1-3: Lane  |  [ / ]: ±1mm  |  L: Fresh Lime', LOGICAL_WIDTH - 62, 658);
 }
 
 function drawCalipers(ctx, calipers) {
