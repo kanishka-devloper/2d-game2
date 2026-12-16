@@ -99,11 +99,6 @@ function drawDomeBackdrop(ctx, elapsedTime) {
     ctx.lineTo(Math.cos(angle) * 720, Math.sin(angle) * 720);
     ctx.stroke();
   }
-  if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
 
   ctx.restore();
 
@@ -208,12 +203,6 @@ function drawLaneEmblem(ctx, emblem, cx, cy, color) {
     ctx.closePath();
   }
   ctx.stroke();
-  if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
   ctx.restore();
 }
 
@@ -699,13 +688,7 @@ function drawCalipers(ctx, calipers, plaster) {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${caliper.openingMm}mm`, 0, badgeY + 11);
 
-    if (state.effects?.screenFade > 0) {
-    const fadeAlpha = Math.min(0.45, state.effects.screenFade * 1.8);
-    ctx.fillStyle = `rgba(27, 20, 16, ${fadeAlpha})`;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  }
-
-  ctx.restore();
+    ctx.restore();
   }
 }
 
