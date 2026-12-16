@@ -67,6 +67,7 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     currentLevel: level,
     timeRemainingSec: level.timeLimitSec,
     levelIntroTimer: 0,
+    sentryPenaltyCooldown: 0,
     campaignProgress: loadCampaignProgress(),
     levelSelectNotice: '',
     pointer: {
@@ -107,6 +108,7 @@ export function loadLevel(state, levelId) {
   state.currentLevel = level;
   state.timeRemainingSec = level.timeLimitSec;
   state.levelIntroTimer = 3.0;
+  state.sentryPenaltyCooldown = 0;
   state.lanes = createLanes(level.lanes);
   state.calipers = createCalipers(state.lanes, {
     ...DEFAULT_CALIPER_CONFIG,
@@ -154,6 +156,9 @@ export function updateGameplay(state, dt) {
   if (state.levelIntroTimer > 0) {
     state.levelIntroTimer = Math.max(0, state.levelIntroTimer - dt);
   }
+  if (state.sentryPenaltyCooldown > 0) {
+    state.sentryPenaltyCooldown = Math.max(0, state.sentryPenaltyCooldown - dt);
+  }
 
   state.spawnTimer -= dt;
   if (state.spawnTimer <= 0 && state.parts.length < state.spawnConfig.maxActiveParts) {
@@ -175,7 +180,13 @@ export function updateGameplay(state, dt) {
   for (const ev of sentryEvents) {
     if (ev.type === 'alert') {
       state.onAudioEvent?.('sentry_alert');
-      pushFeedback(state, `Sentry #${ev.sentryId} ALERTED by loud noise!`, '#e07a5f');
+      if (state.sentryPenaltyCooldown <= 0) {
+        state.timeRemainingSec = Math.max(0, state.timeRemainingSec - 4);
+        state.sentryPenaltyCooldown = 8;
+        pushFeedback(state, `Sentry #${ev.sentryId} ALERT! -4s time penalty`, '#e07a5f');
+      } else {
+        pushFeedback(state, `Sentry #${ev.sentryId} ALERTED!`, '#e07a5f');
+      }
     } else if (ev.type === 'investigate') {
       state.onAudioEvent?.('sentry_investigate');
       pushFeedback(state, `Sentry #${ev.sentryId} investigating sound...`, '#e1be75');
