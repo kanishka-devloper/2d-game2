@@ -116,8 +116,8 @@ export const LEVELS = [
     },
     plaster: {
       initialMoisture: 100,
-      dryingRatePerSec: 3.2,
-      treatmentsMax: 2,
+      dryingRatePerSec: 2.5,
+      treatmentsMax: 3,
       treatmentRestoreAmount: 45,
       treatmentCooldownSec: 3.5,
     },
@@ -151,8 +151,8 @@ export const LEVELS = [
     },
     plaster: {
       initialMoisture: 100,
-      dryingRatePerSec: 3.4,
-      treatmentsMax: 2,
+      dryingRatePerSec: 2.7,
+      treatmentsMax: 3,
       treatmentRestoreAmount: 45,
       treatmentCooldownSec: 3.5,
     },
@@ -186,8 +186,8 @@ export const LEVELS = [
     },
     plaster: {
       initialMoisture: 100,
-      dryingRatePerSec: 3.6,
-      treatmentsMax: 2,
+      dryingRatePerSec: 2.8,
+      treatmentsMax: 3,
       treatmentRestoreAmount: 42,
       treatmentCooldownSec: 4.0,
     },
