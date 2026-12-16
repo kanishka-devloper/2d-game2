@@ -112,6 +112,8 @@ attachInput(canvas, state, {
         state.campaignProgress.selectedLevel = clickedId;
         launchLevelFromSelect(state, clickedId);
       }
+    } else if (state.mode === GAME_STATES.WON || state.mode === GAME_STATES.LOST) {
+      handleConfirm();
     }
   },
 });

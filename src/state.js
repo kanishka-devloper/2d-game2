@@ -214,6 +214,9 @@ export function completeCurrentLevel(state) {
     return false;
   }
   const newlyCompleted = recordLevelCompletion(state.campaignProgress, state.currentLevelId);
+  if (state.currentLevelId < TOTAL_LEVELS) {
+    state.campaignProgress.selectedLevel = state.currentLevelId + 1;
+  }
   saveCampaignProgress(state.campaignProgress);
   setGameState(state, GAME_STATES.WON);
   return newlyCompleted;
