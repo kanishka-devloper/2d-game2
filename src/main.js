@@ -5,6 +5,8 @@ import {
   setGameState,
   updateGameplay,
   togglePartSortedPlaceholder,
+  selectLane,
+  adjustCaliper,
 } from './state.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, attachInput } from './input.js';
 import { renderFrame } from './render/renderer.js';
@@ -39,6 +41,12 @@ function handlePauseToggle() {
 attachInput(canvas, state, {
   onConfirm: handleConfirm,
   onPauseToggle: handlePauseToggle,
+  onSelectLane: (laneIndex) => {
+    selectLane(state, laneIndex);
+  },
+  onAdjustCaliper: (deltaSteps) => {
+    adjustCaliper(state, deltaSteps);
+  },
   onClick: (x, y) => {
     if (state.mode === GAME_STATES.MENU) {
       resetGameplayState(state);

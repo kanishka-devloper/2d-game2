@@ -20,6 +20,12 @@ export function attachInput(canvas, state, handlers) {
       handlers.onConfirm?.();
     } else if (event.key === 'Escape') {
       handlers.onPauseToggle?.();
+    } else if (event.key === '1' || event.key === '2' || event.key === '3') {
+      handlers.onSelectLane?.(Number(event.key) - 1);
+    } else if (event.key === '[') {
+      handlers.onAdjustCaliper?.(-1);
+    } else if (event.key === ']') {
+      handlers.onAdjustCaliper?.(1);
     }
   };
 

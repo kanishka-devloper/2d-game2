@@ -24,6 +24,7 @@ export function renderFrame(ctx, state) {
   drawTimberScaffold(ctx);
   drawLanes(ctx, state.lanes);
   drawParts(ctx, state.parts);
+  drawCalipers(ctx, state.calipers);
 
   if (state.mode === GAME_STATES.MENU) {
     drawMenuOverlay(ctx, state.elapsedTime);
@@ -341,7 +342,60 @@ function drawFeedbackBar(ctx, feedback) {
 
   ctx.fillStyle = PALETTE.parchmentDark;
   ctx.textAlign = 'right';
-  ctx.fillText('Click any moving piece to mark/unmark (placeholder)', LOGICAL_WIDTH - 62, 658);
+  ctx.fillText('1-3: Select Lane  |  [ / ]: Adjust ±1mm', LOGICAL_WIDTH - 62, 658);
+}
+
+function drawCalipers(ctx, calipers) {
+  for (const caliper of calipers) {
+    ctx.save();
+    ctx.translate(caliper.x, caliper.y);
+
+    const halfGap = Math.max(12, Math.min(42, caliper.openingMm * 0.95));
+    const isSelected = caliper.selected;
+    const pulse = caliper.adjustPulse;
+
+    // Selected lane highlight halo
+    if (isSelected) {
+      ctx.fillStyle = `rgba(225, 190, 117, ${0.14 + pulse * 0.18})`;
+      ctx.fillRect(-34, -52, 68, 104);
+      ctx.strokeStyle = PALETTE.goldBright;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-34, -52, 68, 104);
+    }
+
+    // Vertical brass caliper spine
+    ctx.fillStyle = isSelected ? PALETTE.goldBright : PALETTE.goldMuted;
+    ctx.fillRect(-3, -48, 6, 96);
+
+    // Upper & lower movable jaws
+    ctx.fillStyle = PALETTE.timberDark;
+    ctx.strokeStyle = isSelected ? PALETTE.goldBright : PALETTE.goldMuted;
+    ctx.lineWidth = 1.5;
+
+    // Upper jaw
+    ctx.fillRect(-18, -halfGap - 12, 36, 12);
+    ctx.strokeRect(-18, -halfGap - 12, 36, 12);
+
+    // Lower jaw
+    ctx.fillRect(-18, halfGap, 36, 12);
+    ctx.strokeRect(-18, halfGap, 36, 12);
+
+    // Prominent opening readout badge
+    const badgeY = -66;
+    ctx.fillStyle = isSelected ? PALETTE.terracottaDeep : PALETTE.timberDark;
+    ctx.fillRect(-30, badgeY, 60, 22);
+    ctx.strokeStyle = isSelected ? PALETTE.goldBright : PALETTE.goldMuted;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-30, badgeY, 60, 22);
+
+    ctx.fillStyle = PALETTE.parchmentLight;
+    ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${caliper.openingMm}mm`, 0, badgeY + 11);
+
+    ctx.restore();
+  }
 }
 
 function drawStatusModal(ctx, title, subtitle) {

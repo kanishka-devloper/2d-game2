@@ -1,5 +1,11 @@
 import { createLanes, DEFAULT_LANE_CONFIGS } from './entities/lane.js';
 import { createPart, updateParts, pushFeedback } from './entities/part.js';
+import {
+  createCalipers,
+  selectCaliper,
+  adjustSelectedCaliper,
+  updateCalipers,
+} from './entities/caliper.js';
 
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
@@ -27,6 +33,8 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
       isDown: false,
     },
     lanes: createLanes(DEFAULT_LANE_CONFIGS),
+    calipers: createCalipers(createLanes(DEFAULT_LANE_CONFIGS)),
+    selectedLaneIndex: 0,
     parts: [],
     nextPartId: 1,
     spawnTimer: 0.6,
@@ -43,6 +51,8 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
 
 export function resetGameplayState(state) {
   state.lanes = createLanes(DEFAULT_LANE_CONFIGS);
+  state.calipers = createCalipers(state.lanes);
+  state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
   state.spawnTimer = 0.6;
@@ -75,6 +85,7 @@ export function updateGameplay(state, dt) {
   }
 
   updateParts(state, dt);
+  updateCalipers(state.calipers, dt);
 
   for (let i = state.feedback.length - 1; i >= 0; i--) {
     state.feedback[i].ttl -= dt;
@@ -137,3 +148,31 @@ export function togglePartSortedPlaceholder(state, x, y) {
   }
   return null;
 }
+
+export function selectLane(state, laneIndex) {
+  if (state.mode !== GAME_STATES.PLAYING) {
+    return null;
+  }
+  const caliper = selectCaliper(state.calipers, laneIndex);
+  if (caliper) {
+    state.selectedLaneIndex = laneIndex;
+    pushFeedback(state, `Selected Lane ${laneIndex + 1} (${caliper.openingMm}mm)`, '#c8a25a');
+  }
+  return caliper;
+}
+
+export function adjustCaliper(state, deltaSteps) {
+  if (state.mode !== GAME_STATES.PLAYING) {
+    return null;
+  }
+  const result = adjustSelectedCaliper(state.calipers, deltaSteps);
+  if (result && result.changed) {
+    pushFeedback(
+      state,
+      `Lane ${result.caliper.laneId + 1} Caliper → ${result.caliper.openingMm}mm`,
+      '#e1be75'
+    );
+  }
+  return result;
+}
+
