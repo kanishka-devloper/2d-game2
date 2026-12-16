@@ -25,6 +25,9 @@ canvas.height = LOGICAL_HEIGHT;
 
 const state = createInitialState();
 const audio = createAudioSystem();
+const DEV_MODE =
+  typeof window !== 'undefined' &&
+  /(?:^\?|&)dev(?:=|&|$)/.test(window.location?.search ?? '');
 
 state.onAudioEvent = (eventType) => {
   if (state.mode === GAME_STATES.PLAYING) {
@@ -87,6 +90,9 @@ attachInput(canvas, state, {
     state.audioMuted = audio.toggleMute();
   },
   onDevLoadLevel: (levelId) => {
+    if (!DEV_MODE) {
+      return;
+    }
     audio.unlock();
     loadLevel(state, levelId);
     setGameState(state, GAME_STATES.PLAYING);
