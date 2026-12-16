@@ -18,6 +18,7 @@ import { createAudioSystem } from './systems/audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
+const srStatus = document.getElementById('sr-status');
 
 canvas.width = LOGICAL_WIDTH;
 canvas.height = LOGICAL_HEIGHT;
@@ -130,6 +131,42 @@ function hitTestLevelCard(x, y) {
   return null;
 }
 
+let lastAnnouncedMode = null;
+let lastAnnouncedLevelId = null;
+
+function announceStateIfChanged() {
+  if (!srStatus) {
+    return;
+  }
+  const modeChanged = state.mode !== lastAnnouncedMode;
+  const levelChanged =
+    state.mode === GAME_STATES.PLAYING && state.currentLevelId !== lastAnnouncedLevelId;
+  if (!modeChanged && !levelChanged) {
+    return;
+  }
+
+  lastAnnouncedMode = state.mode;
+  lastAnnouncedLevelId = state.currentLevelId;
+
+  if (state.mode === GAME_STATES.MENU) {
+    srStatus.textContent = 'Main menu. Press Enter or click to select a level.';
+  } else if (state.mode === GAME_STATES.LEVEL_SELECT) {
+    srStatus.textContent = 'Level selection. Use arrow keys to choose a level and Enter to start.';
+  } else if (state.mode === GAME_STATES.PLAYING) {
+    const title = state.currentLevel?.title ?? 'Scaffold';
+    srStatus.textContent = `Playing Level ${state.currentLevelId}: ${title}.`;
+  } else if (state.mode === GAME_STATES.PAUSED) {
+    srStatus.textContent = 'Game paused. Press Escape or Enter to resume.';
+  } else if (state.mode === GAME_STATES.WON) {
+    srStatus.textContent =
+      state.currentLevelId >= TOTAL_LEVELS
+        ? 'Master of the Dome! Campaign complete.'
+        : `Level ${state.currentLevelId} complete. Press Enter for next level.`;
+  } else if (state.mode === GAME_STATES.LOST) {
+    srStatus.textContent = 'Time expired. Press Enter to retry level.';
+  }
+}
+
 let lastTimestamp = 0;
 
 function loop(timestamp) {
@@ -141,6 +178,7 @@ function loop(timestamp) {
   }
 
   updateGameplay(state, dt);
+  announceStateIfChanged();
   renderFrame(ctx, state);
   window.requestAnimationFrame(loop);
 }

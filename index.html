@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main id="stage" aria-label="Fresco Caliper Game Canvas">
-    <canvas id="game-canvas" width="1280" height="720"></canvas>
+  <main id="stage" aria-label="Fresco Caliper Game Stage">
+    <canvas id="game-canvas" width="1280" height="720" tabindex="0" aria-label="Fresco Caliper game canvas"></canvas>
+    <div id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>
