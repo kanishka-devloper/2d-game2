@@ -33,6 +33,9 @@ export function renderFrame(ctx, state) {
   } else if (state.mode === GAME_STATES.PLAYING) {
     drawPlayingHud(ctx, state);
     drawFeedbackBar(ctx, state.feedback);
+    if (state.levelIntroTimer > 0) {
+      drawLevelIntroBanner(ctx, state.currentLevel);
+    }
   } else if (state.mode === GAME_STATES.PAUSED) {
     drawPlayingHud(ctx, state);
     drawFeedbackBar(ctx, state.feedback);
@@ -399,16 +402,19 @@ function drawPlayingHud(ctx, state) {
   ctx.strokeRect(42, 34, LOGICAL_WIDTH - 84, 44);
 
   ctx.fillStyle = PALETTE.parchmentLight;
-  ctx.font = 'bold 16px Georgia, "Times New Roman", serif';
+  ctx.font = 'bold 14px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
-  ctx.fillText('FRESCO CALIPER', 62, 62);
+  const lvlLabel = state.currentLevel
+    ? `LVL ${state.currentLevel.id}: ${state.currentLevel.title.toUpperCase()}`
+    : 'FRESCO CALIPER';
+  ctx.fillText(lvlLabel, 62, 61);
 
   // Plaster moisture gauge
   const plaster = state.plaster;
   const pct = Math.round(plaster.moisture);
-  const barX = 240;
+  const barX = 285;
   const barY = 47;
-  const barW = 140;
+  const barW = 115;
   const barH = 18;
   ctx.fillStyle = 'rgba(27, 20, 16, 0.7)';
   ctx.fillRect(barX, barY, barW, barH);
@@ -440,7 +446,8 @@ function drawPlayingHud(ctx, state) {
     ? 'INVESTIGATE'
     : 'PATROL';
   const audioLabel = state.audioMuted ? 'MUTED' : 'ON';
-  const summary = `NOISE: ${noisePct}%  |  SENTRY: ${sentryState}  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  AUDIO [M]: ${audioLabel}  |  ESC`;
+  const timeSec = Math.ceil(state.timeRemainingSec ?? 0);
+  const summary = `NOISE: ${noisePct}%  |  TIME: ${timeSec}s  |  QUOTA: ${state.stats.sorted}/${state.stats.quota}  |  REJ: ${state.stats.rejected}  |  AUDIO [M]: ${audioLabel}  |  ESC`;
   ctx.fillText(summary, LOGICAL_WIDTH - 62, 62);
 }
 
@@ -526,6 +533,28 @@ function drawCalipers(ctx, calipers) {
 
     ctx.restore();
   }
+}
+
+function drawLevelIntroBanner(ctx, level) {
+  if (!level) {
+    return;
+  }
+  ctx.save();
+  ctx.fillStyle = 'rgba(27, 20, 16, 0.78)';
+  ctx.fillRect(320, 96, 640, 64);
+  ctx.strokeStyle = PALETTE.goldBright;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(320, 96, 640, 64);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.goldBright;
+  ctx.font = 'bold 18px Georgia, "Times New Roman", serif';
+  ctx.fillText(`LEVEL ${level.id}: ${level.title.toUpperCase()} — ${level.subtitle}`, 640, 120);
+
+  ctx.fillStyle = PALETTE.parchmentLight;
+  ctx.font = '13px Georgia, "Times New Roman", serif';
+  ctx.fillText(level.description, 640, 144);
+  ctx.restore();
 }
 
 function drawStatusModal(ctx, title, subtitle) {

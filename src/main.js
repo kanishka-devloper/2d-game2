@@ -1,6 +1,7 @@
 import {
   GAME_STATES,
   createInitialState,
+  loadLevel,
   resetGameplayState,
   setGameState,
   updateGameplay,
@@ -29,7 +30,7 @@ state.onAudioEvent = (eventType) => {
 
 function handleConfirm() {
   if (state.mode === GAME_STATES.MENU) {
-    resetGameplayState(state);
+    loadLevel(state, 1);
     setGameState(state, GAME_STATES.PLAYING);
   } else if (state.mode === GAME_STATES.PAUSED) {
     setGameState(state, GAME_STATES.PLAYING);
@@ -71,10 +72,15 @@ attachInput(canvas, state, {
     audio.unlock();
     state.audioMuted = audio.toggleMute();
   },
+  onDevLoadLevel: (levelId) => {
+    audio.unlock();
+    loadLevel(state, levelId);
+    setGameState(state, GAME_STATES.PLAYING);
+  },
   onClick: () => {
     audio.unlock();
     if (state.mode === GAME_STATES.MENU) {
-      resetGameplayState(state);
+      loadLevel(state, 1);
       setGameState(state, GAME_STATES.PLAYING);
     }
   },

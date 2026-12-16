@@ -30,6 +30,8 @@ export function attachInput(canvas, state, handlers) {
       handlers.onLimeTreatment?.();
     } else if (event.key === 'm' || event.key === 'M') {
       handlers.onToggleMute?.();
+    } else if (event.key === 'F2') {
+      handlers.onDevLoadLevel?.(2);
     }
   };
 

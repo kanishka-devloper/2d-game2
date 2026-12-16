@@ -5,7 +5,9 @@ import {
   selectCaliper,
   adjustSelectedCaliper,
   updateCalipers,
+  DEFAULT_CALIPER_CONFIG,
 } from './entities/caliper.js';
+import { getLevelById } from './levels.js';
 import {
   createPlasterState,
   updatePlaster,
@@ -43,18 +45,32 @@ export const DEFAULT_SPAWN_CONFIG = Object.freeze({
 });
 
 export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
+  const level = getLevelById(1);
+  const lanes = createLanes(level.lanes);
   return {
     mode: GAME_STATES.MENU,
     elapsedTime: 0,
+    currentLevelId: level.id,
+    currentLevel: level,
+    timeRemainingSec: level.timeLimitSec,
+    levelIntroTimer: 0,
+    campaignProgress: {
+      unlockedLevel: 1,
+      completedLevels: [],
+    },
     pointer: {
       x: 640,
       y: 360,
       isDown: false,
     },
-    lanes: createLanes(DEFAULT_LANE_CONFIGS),
-    calipers: createCalipers(createLanes(DEFAULT_LANE_CONFIGS)),
-    plaster: createPlasterState(DEFAULT_PLASTER_CONFIG),
-    sentries: createSentries(DEFAULT_SENTRY_CONFIGS),
+    lanes,
+    calipers: createCalipers(lanes, {
+      ...DEFAULT_CALIPER_CONFIG,
+      toleranceMm: level.toleranceMm,
+      initialOpenings: level.caliperInitialOpenings,
+    }),
+    plaster: createPlasterState(level.plaster),
+    sentries: createSentries(level.sentries),
     noise: createNoiseState(DEFAULT_NOISE_CONFIG),
     audioMuted: false,
     onAudioEvent: null,
@@ -63,33 +79,49 @@ export function createInitialState(spawnConfig = DEFAULT_SPAWN_CONFIG) {
     nextPartId: 1,
     spawnTimer: 0.6,
     spawnIndex: 0,
-    spawnConfig: { ...spawnConfig },
+    spawnConfig: { ...level.spawn },
     stats: {
       sorted: 0,
       rejected: 0,
-      quota: 12,
+      quota: level.quota,
     },
     feedback: [],
   };
 }
 
-export function resetGameplayState(state) {
-  state.lanes = createLanes(DEFAULT_LANE_CONFIGS);
-  state.calipers = createCalipers(state.lanes);
-  state.plaster = createPlasterState(DEFAULT_PLASTER_CONFIG);
-  state.sentries = createSentries(DEFAULT_SENTRY_CONFIGS);
+export function loadLevel(state, levelId) {
+  const level = getLevelById(levelId);
+  state.currentLevelId = level.id;
+  state.currentLevel = level;
+  state.timeRemainingSec = level.timeLimitSec;
+  state.levelIntroTimer = 3.0;
+  state.lanes = createLanes(level.lanes);
+  state.calipers = createCalipers(state.lanes, {
+    ...DEFAULT_CALIPER_CONFIG,
+    toleranceMm: level.toleranceMm,
+    initialOpenings: level.caliperInitialOpenings,
+  });
+  state.plaster = createPlasterState(level.plaster);
+  state.sentries = createSentries(level.sentries);
   state.noise = createNoiseState(DEFAULT_NOISE_CONFIG);
   state.selectedLaneIndex = 0;
   state.parts = [];
   state.nextPartId = 1;
   state.spawnTimer = 0.6;
   state.spawnIndex = 0;
+  state.spawnConfig = { ...level.spawn };
   state.stats = {
     sorted: 0,
     rejected: 0,
-    quota: 12,
+    quota: level.quota,
   };
   state.feedback = [];
+  pushFeedback(state, `Level ${level.id}: ${level.title} — ${level.subtitle}`, '#e1be75');
+  return level;
+}
+
+export function resetGameplayState(state) {
+  loadLevel(state, state.currentLevelId ?? 1);
 }
 
 export function setGameState(state, nextMode) {
@@ -103,6 +135,11 @@ export function setGameState(state, nextMode) {
 export function updateGameplay(state, dt) {
   if (state.mode !== GAME_STATES.PLAYING) {
     return;
+  }
+
+  state.timeRemainingSec = Math.max(0, state.timeRemainingSec - dt);
+  if (state.levelIntroTimer > 0) {
+    state.levelIntroTimer = Math.max(0, state.levelIntroTimer - dt);
   }
 
   state.spawnTimer -= dt;

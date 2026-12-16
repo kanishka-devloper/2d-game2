@@ -12,7 +12,7 @@ export function createCalipers(lanes, config = DEFAULT_CALIPER_CONFIG) {
     laneId: lane.id,
     x: config.stationX,
     y: lane.centerY,
-    openingMm: config.initialOpeningMm,
+    openingMm: config.initialOpenings?.[index] ?? config.initialOpeningMm,
     minMm: config.minMm,
     maxMm: config.maxMm,
     stepMm: config.stepMm,
