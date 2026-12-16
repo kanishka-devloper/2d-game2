@@ -32,6 +32,10 @@ export function attachInput(canvas, state, handlers) {
       handlers.onToggleMute?.();
     } else if (event.key === 'F2') {
       handlers.onDevLoadLevel?.(2);
+    } else if (event.key === 'F3') {
+      handlers.onDevLoadLevel?.(3);
+    } else if (event.key === 'F4') {
+      handlers.onDevLoadLevel?.(4);
     }
   };
 

@@ -1,4 +1,5 @@
 import { DEFAULT_LANE_CONFIGS } from './entities/lane.js';
+import { DEFAULT_SENTRY_CONFIGS } from './entities/sentry.js';
 
 export const LEVELS = [
   {
@@ -58,6 +59,76 @@ export const LEVELS = [
       treatmentCooldownSec: 3.0,
     },
     sentries: [],
+    noiseMultiplier: 1.0,
+  },
+  {
+    id: 3,
+    title: 'Silent Passage',
+    subtitle: 'Stealth & Sound Discipline',
+    description: 'A watchman patrols the central walkway. Avoid loud rejections and dry-plaster scrapes.',
+    difficulty: 'Artisan',
+    lanes: DEFAULT_LANE_CONFIGS,
+    caliperInitialOpenings: [22, 22, 22],
+    toleranceMm: 1,
+    quota: 12,
+    timeLimitSec: 100,
+    spawn: {
+      spawnInterval: 2.3,
+      partWidths: [20, 26, 16, 30, 22, 28, 18, 24],
+      baseSpeed: 88,
+      speedVariance: 8,
+      maxActiveParts: 12,
+    },
+    plaster: {
+      initialMoisture: 100,
+      dryingRatePerSec: 1.6,
+      treatmentsMax: 3,
+      treatmentRestoreAmount: 45,
+      treatmentCooldownSec: 3.0,
+    },
+    sentries: [
+      {
+        ...DEFAULT_SENTRY_CONFIGS[0],
+        detectionRadius: 185,
+        investigateThreshold: 28,
+        alertThreshold: 68,
+      },
+    ],
+    noiseMultiplier: 1.0,
+  },
+  {
+    id: 4,
+    title: 'The Drying Clock',
+    subtitle: 'Rapid Plaster Cure',
+    description: 'Lime dries rapidly in the dome draft. Spend your 2 lime treatments wisely.',
+    difficulty: 'Master',
+    lanes: DEFAULT_LANE_CONFIGS,
+    caliperInitialOpenings: [22, 22, 22],
+    toleranceMm: 1,
+    quota: 14,
+    timeLimitSec: 95,
+    spawn: {
+      spawnInterval: 2.0,
+      partWidths: [18, 24, 30, 22, 28, 16, 26, 20],
+      baseSpeed: 96,
+      speedVariance: 10,
+      maxActiveParts: 12,
+    },
+    plaster: {
+      initialMoisture: 100,
+      dryingRatePerSec: 3.2,
+      treatmentsMax: 2,
+      treatmentRestoreAmount: 45,
+      treatmentCooldownSec: 3.5,
+    },
+    sentries: [
+      {
+        ...DEFAULT_SENTRY_CONFIGS[0],
+        detectionRadius: 165,
+        investigateThreshold: 32,
+        alertThreshold: 72,
+      },
+    ],
     noiseMultiplier: 1.0,
   },
 ];
