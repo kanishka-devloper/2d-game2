@@ -36,6 +36,10 @@ export function attachInput(canvas, state, handlers) {
       handlers.onDevLoadLevel?.(3);
     } else if (event.key === 'F4') {
       handlers.onDevLoadLevel?.(4);
+    } else if (event.key === 'F5') {
+      handlers.onDevLoadLevel?.(5);
+    } else if (event.key === 'F6') {
+      handlers.onDevLoadLevel?.(6);
     }
   };
 
